@@ -201,7 +201,7 @@ h3{font-size:18px}
 .brand{font-size:23px;gap:5px;letter-spacing:-1px}
 .brand img{width:24px}
 .icon svg{width:21px}
-.hero{background-color:#e9f7ff;background-image:linear-gradient(#e9f7ff 0%,transparent 27%),url(hero.webp);background-position:75% bottom;background-size:auto min(84vw,410px)}
+.hero{background-color:#e9f7ff;background-image:linear-gradient(#e9f7ff 0%,transparent 27%),url(hero.webp);background-position:center bottom,calc(50% - min(50.5vw,246px)) bottom;background-size:auto min(84vw,410px)}
 .hero .wrap{min-height:0;padding:34px 0 min(76vw,370px);justify-content:center}
 .copy{text-align:center;width:100%}
 .eyebrow{font-size:11px;letter-spacing:1.5px;justify-content:center;gap:8px}
@@ -211,7 +211,7 @@ h1{font-size:clamp(44px,11.9vw,60px);line-height:1.02;margin:13px 0 14px}
 .buttons{justify-content:center;margin-top:21px}
 .buttons .primary,.buttons .secondary{font-size:13px;padding:10px 14px;min-height:46px;gap:7px}
 .buttons svg{width:17px}
-.spot{left:78%;top:auto;bottom:min(32vw,165px);padding:5px}
+.spot{left:calc(50% + min(20vw,98px));top:auto;bottom:min(32vw,165px);padding:5px}
 .spot span{width:29px;height:29px}
 .benefits .wrap{display:grid;grid-template-columns:1fr 1fr;padding:10px 0}
 .benefits .wrap>div{flex-direction:row;text-align:left;gap:10px;justify-content:flex-start;padding:12px 4px}
