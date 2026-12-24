@@ -14,7 +14,7 @@
 <script src="app.js" defer></script>
 </head>
 <body id="top">
-<div class="notice"><i data-icon="truck"></i>Free delivery &amp; installation on all water purifiers<button data-do="dismiss" aria-label="Dismiss announcement"><i data-icon="x"></i></button></div>
+<div class="notice"><i data-icon="truck"></i><span id="banner">Free delivery &amp; installation on all water purifiers</span><button data-do="dismiss" aria-label="Dismiss announcement"><i data-icon="x"></i></button></div>
 <header><div class="wrap bar">
 <button class="icon mobile" data-do="menu" aria-label="Open menu"><i data-icon="menu"></i></button>
 <a class="brand" href="#top"><img width="32" height="40" alt="" src="drop.svg">AquaPure</a>
@@ -26,6 +26,7 @@
 </nav>
 <div class="actions">
 <button class="icon" aria-label="Search purifiers" data-do="search"><i data-icon="search"></i></button>
+<a class="icon profile-link" href="/account" aria-label="My account" title="My account"><i data-icon="person"></i></a>
 <button class="icon" aria-label="Wishlist" data-do="saved"><i data-icon="heart"></i><b id="wish" hidden></b></button>
 <button class="icon" aria-label="Shopping cart" data-do="cart"><i data-icon="bag"></i><b id="count">0</b></button>
 </div></div></header>
@@ -58,15 +59,15 @@
 </section>
 <section id="help"><div class="wrap section">
 <div><div class="eyebrow">AquaPure support</div><h2>How can we help?</h2>
-<button class="primary" data-do="contact">Contact us <i data-icon="arrow"></i></button></div>
-<div class="faq">
+<div id="support"></div><button class="primary" data-do="contact">Contact us <i data-icon="arrow"></i></button></div>
+<div class="faq" id="faqs">
 <details><summary>Which storage capacity should I choose?</summary><p>Think about how much water you need between refills. Use the finder to narrow down models by capacity and price.</p></details>
 <details><summary>Is delivery and installation included?</summary><p>The displayed prices include delivery and standard setup. Extra plumbing and electrical work are outside standard installation. This preview does not schedule deliveries.</p></details>
 <details><summary>What is the warranty period?</summary><p>All models show a two-year warranty in this sample catalogue. Coverage and service terms need confirmation before purchase.</p></details>
 <details><summary>Can I place a real order?</summary><p>This is a demo shop. Try the cart and checkout with the sample delivery details. Test orders are saved for the store owner. No payment or shipping takes place. Your cart and wishlist stay in this browser.</p></details>
 </div></div></section>
 </main>
-<footer class="wrap"><a class="brand" href="#top"><img width="26" height="32" src="drop.svg" alt="">AquaPure</a><span>Demo store · Illustrative products and prices</span><a href="/admin">Admin</a><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><a class="brand" href="#top"><img width="26" height="32" src="drop.svg" alt="">AquaPure</a><span>Demo store · Illustrative products and prices</span><a href="/account">My account</a><a href="#top">Back to top ↑</a></footer>
 <dialog aria-labelledby="title"><div class="heading"><h2 id="title"></h2><button data-do="close" class="icon" aria-label="Close"><i data-icon="x"></i></button></div><div id="content"></div></dialog>
 <div id="toast" role="status"></div>
 </body></html>

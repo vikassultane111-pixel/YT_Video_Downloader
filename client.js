@@ -1,6 +1,6 @@
 
 const escapeText=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
-async function api(path,body,method=body?'POST':'GET'){
+async function requestData(path,body,method=body?'POST':'GET'){
  const res=await fetch('/api/'+path,{method,credentials:'same-origin',cache:'no-store',...(body?{body:JSON.stringify(body),headers:{'Content-Type':'application/json'}}:{})});
  const data=await res.json().catch(()=>null);
  if(!data||!res.ok){
@@ -18,5 +18,5 @@ function displayProduct(p){
  result.features=p.features.map(escapeText);
  return result;
 }
-const photo=p=>p.custom&&p.live?`<img class="photo custom" src="/api/photo?id=${p.id}&amp;v=${p.version}" alt="${p.name}">`:`<span class="photo p${p.picture}" role="img" aria-label="${p.name} in ${p.finish}"></span>`;
+const photo=p=>p.custom&&p.live?`<img class="photo custom" src="/api/store/photo?id=${p.id}&amp;v=${p.version}" alt="${p.name}">`:`<span class="photo p${p.picture}" role="img" aria-label="${p.name} in ${p.finish}"></span>`;
 

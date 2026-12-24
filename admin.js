@@ -1,7 +1,9 @@
 
 'use strict';
 const esc=escapeText,modal=document.querySelector('dialog');
-const titles={products:'Products',orders:'Orders',messages:'Messages'};
+const api=(path,...args)=>requestData('admin/'+path,...args);
+let buyer=null;
+const titles={products:'Products',orders:'Orders',messages:'Messages',customers:'Customers'};
 let tab='products',offset=0,summary,rows=[],serial=0,toastTimer,auth;
 const date=t=>new Date(t*1000).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST';
 function toast(text){
@@ -77,11 +79,11 @@ $('close').onclick=()=>modal.close();
 modal.onclose=()=>{$('content').replaceChildren()};
 function drawTabs(){
  const p=summary.products;
- const list={products:[p.length,p.filter(x=>x.live).length+' published'],orders:[summary.orders.total,summary.orders.fresh+' new'],messages:[summary.messages.total,summary.messages.fresh+' unread']};
+ const list={products:[p.length,p.filter(x=>x.live).length+' published'],orders:[summary.orders.total,summary.orders.fresh+' new'],messages:[summary.messages.total,summary.messages.fresh+' unread'],customers:[summary.customers.total,summary.customers.active+' active']};
  $('tabs').innerHTML=Object.entries(titles).map(([key,title])=>`<button data-tab="${key}" aria-pressed="${key===tab}">${title}<strong>${list[key][0]}</strong><small>${list[key][1]}</small></button>`).join('');
 }
 function badge(status){
- const color=['New','Unread'].includes(status)?'alert':['Cancelled','Hidden','Resolved'].includes(status)?'gray':'';
+ const color=['New','Unread','Sold out'].includes(status)?'alert':['Cancelled','Hidden','Resolved','Disabled'].includes(status)?'gray':'';
  return `<span class="pill ${color}">${esc(status)}</span>`;
 }
 function record(r,i){
@@ -89,14 +91,18 @@ function record(r,i){
  if(tab==='products'){
   const p=displayProduct(r);
   return `${button}<span class="row">${photo(p)}<span><b>${p.name}</b><small>${p.tech} · ${p.litres} L</small></span></span>
-   <span>${money(p.price)}</span>${badge(p.live?'Published':'Hidden')}<span class="link">Edit →</span></button>`;
+   <span>${money(p.price)}</span>${badge(p.live?p.soldOut?'Sold out':'Published':'Hidden')}<span class="link">Edit →</span></button>`;
  }
+ if(tab==='customers')return `${button}<span class="row"><span><b>${esc(r.name)}</b><small>@${esc(r.username)}</small></span></span><span>${r.orders} orders · ${r.messages} messages</span>${badge(r.active?'Active':'Disabled')}<span class="link">Manage →</span></button>`;
  const order=tab==='orders';
  return `${button}<span class="row"><span><b>${esc(order?r.id:r.subject)}</b><small>${esc(order?r.customer.name:r.name)} · ${date(r.created)}</small></span></span><span>${order?money(r.total):esc(r.id)}</span>${badge(r.status)}<span class="link">Open →</span></button>`;
 }
 function choices(arr,value){return arr.map(s=>`<option ${s===value?'selected':''}>${esc(s)}</option>`).join('')}
 async function load(reset=false){
  const ticket=++serial;
+ $('buyerFilter').hidden=!buyer;
+ $('buyerName').textContent=buyer?'Showing @'+buyer.username:'';
+ $('settings').disabled=true;
  if(reset){$('query').value='';offset=0;$('status').value=''}
  const status=$('status').value,term=$('query').value.trim(),products=tab==='products';
  $('notice').textContent='';$('heading').textContent=titles[tab];
@@ -104,19 +110,19 @@ async function load(reset=false){
  $('records').innerHTML='<div class="empty">Loading…</div>';
  $('pages').hidden=true;
  try{
-  const [info,result]=await Promise.all([api('admin'),products?null:api(tab+'?'+new URLSearchParams({status,q:term,offset}))]);
+  const [info,result]=await Promise.all([api('dashboard'),products?null:api(tab+'?'+new URLSearchParams({status,q:term,offset,...(buyer?{buyer:buyer.id}:{})}))]);
   if(ticket!==serial)return;
-  summary=info;drawTabs();
+  summary=info;drawTabs();$('settings').disabled=false;
   $('query').placeholder='Search '+titles[tab].toLowerCase();
-  $('status').innerHTML='<option value="">All statuses</option>'+choices(products?['Published','Hidden']:info.statuses[tab],status);
-  rows=products?info.products.filter(p=>(!status||p.live===(status==='Published'))&&[p.name,p.tech,p.tag,p.finish].join(' ').toLowerCase().includes(term.toLowerCase())):result.list;
+  $('status').innerHTML='<option value="">All statuses</option>'+choices(products?['Published','Sold out','Hidden']:tab==='customers'?['Active','Disabled']:info.statuses[tab],status);
+  rows=products?info.products.filter(p=>(!status||status===(p.live?(p.soldOut?'Sold out':'Published'):'Hidden'))&&[p.name,p.tech,p.tag,p.finish].join(' ').toLowerCase().includes(term.toLowerCase())):result.list;
   if(offset&&!rows.length){offset=Math.max(0,offset-25);return load()}
   $('records').innerHTML=rows.map(record).join('')||`<div class="empty">${term||status?'No matches. Try a different search or filter.':'No '+tab+' yet.'}</div>`;
   $('pages').hidden=products||(!offset&&!result.more);
   $('prev').disabled=!offset;$('next').disabled=!result?.more;$('page').textContent='Page '+(1+offset/25);
  }catch(e){if(ticket===serial){$('records').replaceChildren();error(e)}}
 }
-$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;load(true)}};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){buyer=null;tab=b.dataset.tab;load(true)}};
 $('reload').onclick=()=>load();
 $('filter').onsubmit=e=>{e.preventDefault();offset=0;load()};
 $('status').onchange=()=>{offset=0;load()};
@@ -125,7 +131,7 @@ $('next').onclick=()=>{offset+=25;load()};
 $('prev').onclick=()=>{offset-=25;load()};
 $('records').onclick=e=>{
  const b=e.target.closest('[data-row]');
- if(b)(tab==='products'?editProduct:manage)(rows[+b.dataset.row]);
+ if(b)(tab==='products'?editProduct:tab==='customers'?customerEditor:manage)(rows[+b.dataset.row]);
 };
 $('create').onclick=()=>editProduct();
 function saved(message){modal.close();toast(message);load()}
@@ -140,10 +146,12 @@ function manage(r){
  ${order?`<div class="note">${esc(who.address)} · ${esc(who.pin)}</div>
  ${r.items.map(i=>`<div class="row"><span>${esc(i.name)} × ${i.qty}</span><b>${money(i.price*i.qty)}</b></div>`).join('')}
  <div class="sum"><b>Total</b><b>${money(r.total)}</b></div>`:`<div class="note"><b>${esc(r.subject)}</b>\n\n${esc(r.message)}</div>`}
+ ${order?`<label>Tracking reference<input name="tracking" maxlength="160" value="${esc(r.tracking)}"></label>`:r.buyer?`<label>Reply to customer<textarea name="reply" rows="4" maxlength="1800">${esc(r.reply)}</textarea></label>`:''}
  <label>Status<select name="status">${choices(summary.statuses[tab],r.status)}</select></label>
  <label>Private notes<textarea name="note" rows="3" maxlength="1000">${esc(r.note)}</textarea></label>
- <small>Changes are internal. Email replies open in your mail app.</small>${feedback}
+ <small>${r.buyer?'Customers see status and '+(order?'tracking details.':'your reply.'):'Guest submission. Email replies open in your mail app.'} Private notes stay in admin.</small>${feedback}
  <button type="submit" class="primary full">Save changes</button>`,async d=>{
+  if(!order&&d.reply?.trim()&&['Unread','Open'].includes(d.status))d.status='Replied';
   await api(tab,{...d,id:r.id,version:r.version},'PATCH');saved('Changes saved');
  });
 }
@@ -172,11 +180,12 @@ function editProduct(p){
  <label>Features, one per line<textarea required name="features" rows="3" maxlength="887" placeholder="Up to 8 features">${esc(p?.features.join('\n'))}</textarea></label>
  <label>Product image<select name="picture" id="picture">${p?.custom?'<option value="keep">Keep uploaded photo</option>':''}${['White & copper','Graphite black','Ivory white'].map((s,i)=>`<option value="${i}" ${!p?.custom&&i===(p?.picture??0)?'selected':''}>${s}</option>`).join('')}</select></label>
  <label>Or upload a new photo<input type="file" name="upload" accept="image/png,image/jpeg,image/webp"><small>PNG, JPEG or WebP up to 6 MB. A new upload replaces the selected image.</small></label>
+ <label class="check"><input name="soldOut" type="checkbox" ${p?.soldOut?'checked':''}>Out of stock</label>
  <label class="check"><input name="live" type="checkbox" ${p&&!p.live?'':'checked'}>Publish in store</label>
  ${feedback}<div class="actions">${p?'<button type="button" class="danger" id="delete">Delete product</button>':''}<button type="submit" class="primary">${p?'Save changes':'Add product'}</button></div>`,async d=>{
   const image=await compress(d.upload);
   delete d.upload;
-  const data={...d,price:+d.price,mrp:+d.mrp,litres:+d.litres,features:d.features.split('\n').map(s=>s.trim()).filter(Boolean),live:!!d.live,
+  const data={...d,price:+d.price,mrp:+d.mrp,litres:+d.litres,features:d.features.split('\n').map(s=>s.trim()).filter(Boolean),live:!!d.live,soldOut:!!d.soldOut,
    picture:d.picture==='keep'?p.picture:+d.picture,keepImage:!image&&d.picture==='keep',image,id:p?.id,version:p?.version};
   await api('products',data,p?'PATCH':'POST');saved(p?'Product updated':'Product added');
  });
@@ -187,6 +196,58 @@ function editProduct(p){
   $('cancel').onclick=()=>editProduct(p);
  };
 }
+
+function customerEditor(r){
+ openForm('Customer · @'+r.username,`<p class="sub">Joined ${date(r.created)}</p>
+ <div class="contact"><button type="button" class="link" id="seeOrders">Orders (${r.orders}) →</button><button type="button" class="link" id="seeMessages">Messages (${r.messages}) →</button></div>
+ <label>Display name<input name="name" minlength="2" maxlength="80" value="${esc(r.name)}" required></label>
+ <label>Private notes<textarea name="note" maxlength="1000">${esc(r.note)}</textarea></label>
+ <label class="check"><input type="checkbox" name="active" ${r.active?'checked':''}>Allow account sign-in</label>
+ <p class="sub">Disabling sign-in ends the customer’s active sessions. Their orders and messages are retained.</p>
+ ${feedback}<button type="submit" class="primary full">Save customer</button>`,async d=>{
+  await api('customers',{id:r.id,version:r.version,...d,active:!!d.active},'PATCH');saved('Customer saved');
+ });
+ for(const k of ['Orders','Messages'])$('see'+k).onclick=()=>{
+  modal.close();buyer=r;tab=k.toLowerCase();load(true);
+ };
+}
+function storefront(){
+ const r=summary.settings;
+ const input=(name,label,max,optional=false)=>`<label>${label}<input name="${name}" maxlength="${max}" value="${esc(r[name])}" ${optional?'':'required'}></label>`;
+ const faq=(pair=['',''])=>`<fieldset class="question">
+ <label>Question<input required maxlength="120" value="${esc(pair[0])}"></label>
+ <label>Answer<textarea required maxlength="560">${esc(pair[1])}</textarea></label>
+ <button type="button" class="danger" data-remove>Remove question</button></fieldset>`;
+ openForm('Storefront settings',`
+ <h3>Homepage</h3><p class="sub">Changes appear when shoppers load the store.</p>
+ ${input('banner','Announcement · leave blank to hide',100,true)}
+ <div class="pair">${input('headline','Headline',36)}${input('accent','Highlighted line',36)}</div>
+ <label>Featured purifier<select name="featured">
+ <option value="-1">General collection</option>
+ ${summary.products.filter(p=>p.live).map(p=>`<option value="${p.id}" ${r.featured===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+ <label>Homepage description<textarea name="summary" maxlength="180" required>${esc(r.summary)}</textarea></label>
+ <label class="check"><input type="checkbox" name="open" ${r.open?'checked':''}>Accept test orders</label>
+ <h3>Customer support</h3>
+ <p class="sub">These details appear publicly in the help centre.</p>
+ ${input('support','Public contact email (optional)',150,true)}
+ <div id="questions">${r.faqs.map(pair=>faq(pair)).join('')}</div>
+ <button type="button" class="link" id="addFAQ">+ Add question</button>
+ ${feedback}<button type="submit" class="primary full">Save storefront</button>`,async d=>{
+  const faqs=[...$('questions').children].map(el=>[el.querySelector('input').value,el.querySelector('textarea').value]);
+  await api('settings',{...d,version:r.version,featured:+d.featured,open:!!d.open,faqs},'PATCH');
+  saved('Storefront updated');
+ });
+ $('edit').elements.namedItem('support').type='email';
+ $('questions').onclick=e=>{if(e.target.hasAttribute('data-remove'))e.target.closest('fieldset').remove()};
+ $('addFAQ').onclick=()=>{
+  if($('questions').children.length<10)$('questions').insertAdjacentHTML('beforeend',faq());
+  else $('edit').querySelector('[role="alert"]').textContent='You can add up to 10 questions.';
+ };
+}
+$('settings').onclick=storefront;
+$('allRecords').onclick=()=>{buyer=null;load(true)};
+
+
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 init().catch(e=>{$('login').innerHTML='<p>Could not open admin. <a class="link" href="/admin">Retry</a></p>';error(e)});
 

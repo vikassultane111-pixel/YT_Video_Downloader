@@ -1,7 +1,9 @@
 'use strict';
-let models=[];
+const api=(path,...args)=>requestData('store/'+path,...args);
+let models=[],customer=null,settings={open:true};
 const byId=id=>models.find(p=>p.id===id);
 const paths = {
+ person:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
  truck:'M2 17V5h12v12H8m6-9h4l4 5v4h-2m-6 0h2M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0m13 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M16 9v4h5',
  x:'M6 6l12 12M6 18 18 6',down:'m6 9 6 6 6-6',menu:'M3 6h18M3 12h18M3 18h18',
  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',
@@ -21,10 +23,10 @@ document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.i
 const dialog=document.querySelector('dialog');
 const discount=p=>Math.round(100*(p.mrp-p.price)/p.mrp);
 const price=p=>`<div class="price"><strong>${money(p.price)}</strong>${p.mrp>p.price?`<del>${money(p.mrp)}</del><span>${discount(p)}% off</span>`:''}</div>`;
-const addBtn=p=>`<button class="primary full" data-do="add" data-id="${p.id}">${icon('bag')}Add to cart</button>`;
-const key='aquapure-shop-v1';
+const addBtn=p=>p.soldOut?'<button class="secondary full" disabled>Out of stock</button>':`<button class="primary full" data-do="add" data-id="${p.id}">${icon('bag')}Add to cart</button>`;
+let key;
 let stored={};
-try{stored=JSON.parse(localStorage.getItem(key))||{}}catch{}
+
 const cart={};const saved=new Set();
 let timer;
 function notify(message){
@@ -43,7 +45,7 @@ function sync(){
    b.classList.toggle('liked',active);
    b.setAttribute('aria-pressed',String(active));
  });
- try{localStorage.setItem(key,JSON.stringify({cart,saved:[...saved]}))}catch{}
+ try{if(key)localStorage.setItem(key,JSON.stringify({cart,saved:[...saved]}))}catch{}
 }
 function render(){
  const order=$('order').value;
@@ -111,7 +113,8 @@ function finder(){
   e.preventDefault();
   const form=new FormData(e.target);
   const size=+form.get('size'),budget=+form.get('budget');
-  const best=models.filter(p=>p.litres>=size).sort((a,b)=>a.price-b.price)[0];
+  const best=models.filter(p=>!p.soldOut&&p.litres>=size).sort((a,b)=>a.price-b.price)[0];
+  if(!best)return show('No match','<p>No available model meets that capacity.</p><button class="link full" data-do="finder">Change preferences</button>');
   const over=best.price-budget;
   show(over>0?'Closest match':'Your match',`<p class="note">${over>0?'No exact match. This model meets your storage requirement and costs '+money(over)+' more than your budget.':'The lowest-priced model with at least '+size+' L of storage within your budget.'}</p>${item(best)}<button class="secondary full" data-do="finder">Change preferences</button><button class="full link" data-do="compare">Compare all models</button>`);
  };
@@ -121,7 +124,7 @@ function savedList(){
  show('Wishlist',[...saved].map(id=>{
   const p=byId(id);
   return `<div class="row">${photo(p)}<div><button data-do="view" data-id="${id}"><b>${p.name}</b></button><small>${money(p.price)}</small>
-  <button class="link" data-do="add" data-id="${id}">Add to cart</button></div>
+  <button class="link" data-do="add" data-id="${id}" ${p.soldOut?"disabled":""}>${p.soldOut?"Out of stock":"Add to cart"}</button></div>
   <button class="icon" data-do="like" data-id="${id}" aria-label="Remove ${p.name} from wishlist">${icon('x')}</button></div>`;
  }).join('')||empty('heart','Your wishlist is empty'),'drawer');
 }
@@ -144,7 +147,7 @@ function showCart(){
 }
 const actions={
  dismiss:()=>document.querySelector('.notice').remove(),
- menu:()=>show('Menu',`<div class="menu">${allLink}<button data-do="compare">Compare</button><button data-do="finder">Purifier Finder</button><a href="#help">Support</a><button data-do="contact">Contact us</button></div>`,'drawer'),
+ menu:()=>show('Menu',`<div class="menu">${allLink}<button data-do="compare">Compare</button><button data-do="finder">Purifier Finder</button><a href="/account">My account</a><a href="#help">Support</a><button data-do="contact">Contact us</button></div>`,'drawer'),
  shopmenu:()=>drop($('drop').hidden),close:()=>dialog.close(),search,finder,compare,cart:showCart,saved:savedList,
  view:id=>detail(byId(id)),checkout,contact:()=>contact(),ask:contact,
  like:id=>{
@@ -152,7 +155,7 @@ const actions={
   sync();
   if(dialog.open)savedList();else notify(saved.has(id)?'Saved to wishlist':'Removed from wishlist');
  },
- add:id=>{cart[id]=Math.min(10,cart[id]+1);sync();showCart()},
+ add:id=>{if(byId(id).soldOut)return;cart[id]=Math.min(10,cart[id]+1);sync();showCart()},
  plus:id=>{cart[id]=Math.min(10,cart[id]+1);sync();showCart()},
  minus:id=>{cart[id]=Math.max(1,cart[id]-1);sync();showCart()},
  remove:id=>{cart[id]=0;sync();showCart()}
@@ -173,9 +176,10 @@ document.addEventListener('focusin',e=>{if(!e.target.closest('.shopmenu'))drop()
 $('order').onchange=render;
 
 const field=(label,name,max,extra='')=>`<label>${label}<input name="${name}" maxlength="${max}" required ${extra}></label>`;
-const identity=field('Name','name',80,'minlength="2" autocomplete="name"')+field('Email','email',150,'type="email" autocomplete="email"');
+const identity=()=> (customer?'<div class="note">Signed in as <b>'+escapeText(customer.username)+'</b> · <a class="link" href="/account">My account</a></div>':'<p class="guest"><a href="/account" class="link">Sign in</a> for order updates and support replies, or continue as a guest.</p>')+field('Name','name',80,'minlength="2" autocomplete="name"')+field('Email','email',150,'type="email" autocomplete="email"');
 function submitCustomer(route,items){
  const form=$('customer');
+ if(customer)form.elements.namedItem('name').value=customer.name;
  const key=crypto.randomUUID();
  form.onsubmit=async e=>{
   e.preventDefault();
@@ -183,28 +187,29 @@ function submitCustomer(route,items){
   const data=Object.fromEntries(new FormData(form));
   button.disabled=true; $('issue').textContent='Sending…';
   try{
-   const r=await api(route,{...data,key,items});
+   const r=await api(route,{...data,key,items,buyer:customer?.id??null});
    if(items){
     for(const i of items)cart[i.id]=Math.max(0,(cart[i.id]||0)-i.qty);
     sync();
    }
-   show(items?'Test checkout':'Contact us',`<div class="center">${icon('check')}<h3>${items?'Test order saved':'Message sent'}</h3><p>Reference <b>${escapeText(r.id)}</b></p><p>${items?'Order total '+money(r.total)+' · Amount charged ₹0. No items will be shipped.':'Your message is in the store inbox. Look out for replies at the email you provided.'}</p><a href="#shop" class="primary">Return to shop</a></div>`);
+   show(items?'Test checkout':'Contact us',`<div class="center">${icon('check')}<h3>${items?'Test order saved':'Message sent'}</h3><p>Reference <b>${escapeText(r.id)}</b></p><p>${items?'Order total '+money(r.total)+' · Amount charged ₹0. No items will be shipped.':'Your message is in the store inbox.'}</p>${customer?'<a class="link full" href="/account#'+route+'">View in my account</a>':""}<a href="#shop" class="primary">Return to shop</a></div>`);
   }catch(err){button.disabled=false;form.querySelector('[role="alert"]').textContent=err.message}
  };
 }
 function contact(id){
  const subject=id===undefined?'':byId(id)?.name||'';
  show('Contact us',`<p class="note">Send a question to the AquaPure test store. Your message and email will be saved for the store owner. Please avoid sensitive details.</p>
- <form class="fields" id="customer">${identity}${field('Subject','subject',100,`value="${subject}" placeholder="Product, order or service"`)}
+ <form class="fields" id="customer">${identity()}${field('Subject','subject',100,`value="${subject}" placeholder="Product, order or service"`)}
  <label>Message<textarea name="message" maxlength="1800" minlength="5" required rows="5" placeholder="How can we help?"></textarea></label>
  <div id="issue" role="alert"></div><button class="primary full" type="submit">Send message ${icon('arrow')}</button></form>`);
  submitCustomer('messages');
 }
 function checkout(){
+ if(!settings.open)return show('Checkout paused','<p>Orders are paused. You can still contact us about a product.</p><button class="link full" data-do="contact">Contact us</button>');
  if(!total())return showCart();
  const items=selected().map(p=>({id:p.id,version:p.version,qty:cart[p.id]}));
  show('Test checkout',`<p class="note">Use sample details. This saves a test order in the store database. No payment or shipment will be made.</p>
- <form id="customer" class="fields" autocomplete="off">${identity}
+ <form id="customer" class="fields" autocomplete="off">${identity()}
  ${field('Mobile number','phone',10,'type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" placeholder="10 digits"')}
  <label>Delivery address<textarea name="address" rows="2" minlength="6" required maxlength="320" placeholder="House, street, city and state"></textarea></label>
  ${field('PIN code','pin',6,'inputmode="numeric" pattern="[1-9][0-9]{5}"')}
@@ -215,24 +220,47 @@ function checkout(){
 }
 async function start(){
  try{
-  models=(await api('catalog')).map(displayProduct);
+  const [catalog,prefs,session]=await Promise.all([api('catalog'),api('settings'),requestData('customer/session')]);
+  settings=prefs;customer=session.customer;
+  key='aquapure-shop-v1'+(customer?'-customer-'+customer.id:'');
+  try{stored=JSON.parse(localStorage.getItem(key))||{}}catch{}
+  models=catalog.map(displayProduct);
+  if(customer)document.querySelector('.profile-link').classList.add('signed');
+  $('banner').textContent=settings.banner;
+  const banner=document.querySelector('.notice');
+  if(banner)banner.hidden=!settings.banner;
+  document.querySelector('h1').innerHTML=escapeText(prefs.headline)+'<br><span>'+escapeText(prefs.accent)+'</span>';
+  document.querySelector('.copy p').textContent=prefs.summary;
+  if(prefs.support)$('support').innerHTML='<a href="mailto:'+escapeText(prefs.support)+'">'+escapeText(prefs.support)+'</a>';
+  const faq=$('faqs');
+  const disclaimer=faq.lastElementChild;
+  faq.innerHTML=prefs.faqs.map(([title,text])=>'<details><summary>'+escapeText(title)+'</summary><p>'+escapeText(text)+'</p></details>').join('');
+  faq.append(disclaimer);
   for(const p of models){
    const n=stored.cart?.[p.id];
    cart[p.id]=Number.isInteger(n)&&n>0&&n<=10?n:0;
+   if(p.soldOut)cart[p.id]=0;
    if(Array.isArray(stored.saved)&&stored.saved.includes(p.id))saved.add(p.id);
   }
   $('drop').innerHTML=models.map(p=>`<button data-do="view" data-id="${p.id}">${photo(p)}${p.name}</button>`).join('')+allLink;
-  const featured=byId(0);
+  const featured=byId(settings.featured);
   const spot=document.querySelector('.spot');
   if(featured){
    document.querySelector('.hero .eyebrow').innerHTML='AquaPure '+featured.name;
-   document.querySelector('.copy p').innerHTML=featured.version===1?'8-stage RO + UV purification with active copper and 7 litres of storage for your home.':`${featured.tech} purification with ${featured.litres} litres of storage for your home.`;
+   spot.dataset.id=featured.id;
+   spot.setAttribute('aria-label','View featured product');
+   if(featured.id!==0||featured.custom){
+    document.querySelector('.hero').classList.add('alternate');
+    spot.insertAdjacentHTML('beforebegin','<div class="highlight">'+photo(featured)+'</div>');
+   }
    spot.hidden=false;
   }
   render();
+  if(location.hash==='#contact')contact();
  }catch{
   $('products').innerHTML='<p>Unable to load purifiers. <a class="link" href="/">Reload store</a></p>';
  }
 }
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 start();
 
