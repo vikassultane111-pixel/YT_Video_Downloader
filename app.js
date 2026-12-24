@@ -4,7 +4,7 @@ import {transform,maxBytes} from './engine.js';
 
 const $=id=>document.getElementById(id);
 const input=$('input'), output=$('output'), dialog=$('dialog');
-const wide=matchMedia('(min-width: 981px)');
+
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const encode=new TextEncoder();
 const bytes=s=>encode.encode(s).length;
@@ -43,7 +43,7 @@ function closeDialog(){
 }
 function applyPrefs(){
   document.documentElement.classList.toggle('light',light);
-  document.documentElement.dataset.font=['13','14','15','16','18'].includes(prefs.font)?prefs.font:'15';
+  document.documentElement.dataset.font=['13','14','15','16','18'].includes(prefs.font)?prefs.font:'16';
   $('theme').innerHTML=icon(light?'moon':'sun');
   $('theme').title=light?'Dark theme':'Light theme';
   $('auto').setAttribute('aria-checked',String(auto));
@@ -53,10 +53,9 @@ function applyPrefs(){
 function blank(id='base64'){
   return {name:'Workspace '+(++sequence),id,value:'',mode:0,options:defaults(catalog[id]),result:'',raw:null,fileName:'',sample:false,wrap:[true,true],config:false,valid:false};
 }
-function newSpace(id='base64',sample=false){
+function newSpace(id='base64'){
   if(spaces.length>=10)return notify('Close a workspace to add another. The limit is 10.');
   const w=blank(id);
-  if(sample){w.sample=true;w.value=catalog[id].sample}
   spaces.push(w);
   showSpace(w);
 }
@@ -65,9 +64,7 @@ function showSpace(w){
   $('spaceName').textContent=w.name;
   input.value=w.value;
   input.readOnly=!!w.raw;
-  input.placeholder=w.id==='uuid'?'Enter a quantity from 1 to 1,000…':'Paste text or drop a file here…';
   for(const area of [input,output])area.scrollTop=area.scrollLeft=0;
-  $('encoding').textContent=w.raw?'File':'UTF-8';
   renderTool();
   applyPrefs();
   queue(w.sample||w.valid);
@@ -75,74 +72,26 @@ function showSpace(w){
 function switchTool(id,opts={}){
   if(!Object.hasOwn(catalog,id))return;
   const w=active;
-  const sample=opts.value===undefined&&(w.sample||(!w.value&&!w.raw));
+  const sample=opts.value===undefined&&w.sample;
   const value=opts.value??(sample?catalog[id].sample:w.raw?'':w.value);
   const fileName=!w.raw&&!sample&&value===w.value?w.fileName:'';
   Object.assign(w,{id,value,mode:opts.mode??0,options:opts.options??defaults(catalog[id]),config:['regex','case'].includes(id),raw:null,fileName,sample,valid:false});
   if(opts.sample!==undefined)w.sample=opts.sample;
   closeDialog();
-  toggleNav(false);
   showSpace(w);
   if(opts.run)queue(true);
 }
-function toggleNav(open){
-  if(wide.matches){
-    if(open===false)return;
-    document.body.classList.toggle('collapsed');
-    $('nav').setAttribute('aria-expanded',String(!document.body.classList.contains('collapsed')));
-  }else{
-    const state=open??!document.body.classList.contains('drawer');
-    document.body.classList.toggle('drawer',state);
-    $('shade').hidden=!state;
-    $('nav').setAttribute('aria-expanded',String(state));
-    $('sidebar').inert=!state;
-    if(state)$('search').focus();
-  }
-}
-function onWidth(){
-  document.body.classList.remove('collapsed','drawer');
-  $('shade').hidden=true;
-  $('sidebar').inert=!wide.matches;
-  $('nav').setAttribute('aria-expanded',String(wide.matches));
-  $('nav').innerHTML=icon(wide.matches?'panel':'menu');
-}
-function renderNavigation(){
-  $('groups').innerHTML=Array.from(new Set(tools.map(t=>t.category)),category=>`
-    <details open><summary>${category}${icon('down')}</summary>
-    ${tools.filter(t=>t.category===category).map(t=>`<button data-tool="${t.id}">${icon(t.icon)}${t.name}</button>`).join('')}</details>`).join('');
-}
-function markFavorites(){
-  $('favCount').textContent=favorites.size;
-  pressed($('star'),favorites.has(active.id));
-  $('star').title=favorites.has(active.id)?'Remove from favorites':'Add to favorites';
-  for(const button of $('groups').querySelectorAll('button')){
-    button.classList.toggle('pinned',favorites.has(button.dataset.tool));
-  }
-}
 function renderTool(){
   const t=current();
-  $('title').textContent=t.name;
   document.title=t.name+' · DecoderX Pro';
-  $('category').textContent=t.category;
-  $('description').textContent=t.description;
+  $('search').innerHTML=icon(t.icon)+'<span>'+t.name+'</span>'+icon('down');
+  $('search').setAttribute('aria-label','Choose tool, '+t.name);
   $('swap').hidden=t.modes.length<2;
   $('options').hidden=!t.options.length;
-  $('options').previousElementSibling.hidden=!t.options.length;
-  $('modes').innerHTML=t.modes.map((name,i)=>`<button data-mode="${i}" aria-pressed="${i===active.mode}">${icon(t.modes.length===1?'bolt':i?'left':'arrow')}${name}</button>`).join('');
-  const currentButton=$('groups').querySelector('[data-tool="'+t.id+'"]');
-  $('groups').querySelector('[aria-current]')?.removeAttribute('aria-current');
-  currentButton.setAttribute('aria-current','true');
-  currentButton.parentElement.open=true;
-  if(wide.matches){
-    const nav=$('groups'),y=currentButton.getBoundingClientRect(),box=nav.getBoundingClientRect();
-    if(y.top<box.top||y.bottom>box.bottom)nav.scrollTop+=y.top-box.top-70;
-  }
-  markFavorites();
+  $('modes').innerHTML=t.modes.map((name,i)=>`<button data-mode="${i}" aria-pressed="${i===active.mode}">${name}</button>`).join('');
   renderOptions();
-  $('quickList').innerHTML=['url','json','sha256','hex','base64'].filter(id=>id!==t.id).slice(0,4).map(id=>{
-    const tool=catalog[id];
-    return `<button data-tool="${id}"><span class="tile">${icon(tool.icon)}</span>${tool.name}${icon('upRight')}</button>`;
-  }).join('');
+  const hint={uuid:'Enter a quantity from 1 to 1,000…',diff:'Paste the first text, then a line with --- and the second text…',epoch:active.mode?'Enter an ISO date with a time zone…':'Enter a Unix timestamp…'};
+  input.placeholder=hint[t.id]||'Type, paste or drop a file…';
 }
 function renderOptions(){
   const t=current();
@@ -177,6 +126,7 @@ function syncScroll(area){
 const measure=document.createElement('canvas').getContext('2d');
 function updateEditor(area){
   const isIn=area===input, prefix=isIn?'in':'out',s=area.value;
+  area.parentElement.classList.toggle('empty',!s);
   const wrap=active.wrap[isIn?0:1];
   const paint=isIn&&s.length<40000&&/^\s*[\[{]/.test(s)&&!active.raw;
   area.classList.toggle('nowrap',!wrap);
@@ -216,14 +166,15 @@ function cancel(){
   worker?.terminate();worker=null;
   clearTimeout(deadline);clearTimeout(timer);
 }
-function updateResult({value='',error='',elapsed,pending='',valid=false}={}){
+function updateResult({value='',error='',pending='',valid=false}={}){
   active.result=value;
   active.valid=valid;
   output.value=error||value;
   output.classList.toggle('error',!!error);
   $('status').textContent=error?'Check input':pending;
-  $('elapsed').textContent=valid?Math.max(0.1,elapsed).toFixed(1)+' ms':'';
-  $('elapsed').hidden=!valid;
+  $('sample').hidden=!!active.value||!!active.raw;
+  $('detect').hidden=!active.value||!!active.raw;
+  $('next').hidden=!valid||!value||bytes(value)>maxBytes;
   $('copy').disabled=$('download').disabled=!valid;
   $('next').disabled=!valid||bytes(value)>maxBytes;
   $('swap').disabled=$('next').disabled||active.raw!==null;
@@ -264,7 +215,6 @@ function replace(value,{sample=false,raw=null,fileName='',force=false}={}){
   active.raw=raw;
   active.fileName=fileName;
   input.readOnly=!!raw;
-  $('encoding').textContent=raw?'File':'UTF-8';
   input.value=value;
   active.value=input.value;
   input.scrollTop=input.scrollLeft=0;
@@ -321,16 +271,21 @@ function detect(){
   return ids;
 }
 function picker(kind='all'){
-  const titles={all:'All tools',fav:'Favorites',detect:'Possible formats',next:'Use output as input'};
-  let list=kind==='fav'?Array.from(favorites):kind==='detect'?detect():tools.map(t=>t.id);
-  const empty=kind==='fav'?'Select the star next to a tool to save it here.':kind==='detect'?'No format recognized. Try another sample or choose a tool manually.':'No matching tools.';
+  const titles={all:'Choose tool',detect:'Possible formats',next:'Use output as input'};
+  const list=kind==='detect'?detect():tools.map(t=>t.id).sort((a,b)=>Number(favorites.has(b))-Number(favorites.has(a)));
+  const empty=kind==='detect'?'No format recognized. Try another sample or choose a tool manually.':'No matching tools.';
   openDialog(titles[kind],(kind==='detect'?'<p>Suggestions are based on text patterns. Choose a format to try it.</p>':
-    `<label class="searchBox">${icon('search')}<input type="search" id="query" aria-label="Search tools" placeholder="Search by name or function…" autocomplete="off"></label>`)+'<div id="results"></div>');
+    `<label class="searchBox">${icon('search')}<input type="search" id="query" aria-label="Search tools" placeholder="Search by name or function…" autocomplete="off"></label>`)+'<div id="results"></div>'+(kind==='all'?`<button id="star" class="secondary">${icon('star')}${favorites.has(active.id)?'Unpin':'Pin'} ${current().name}</button>`:''));
+  if($('star'))click('star',()=>{
+    const id=active.id;
+    if(favorites.has(id))favorites.delete(id);else favorites.add(id);
+    save();picker();
+  });
   let cursor=0;
   function draw(){
     const q=$('query')?.value.toLowerCase().trim()||'';
     const filtered=list.map(id=>catalog[id]).filter(t=>[t.id,t.name,t.category,t.description].join(' ').toLowerCase().includes(q));
-    $('results').innerHTML=filtered.map((t,i)=>`<button data-pick="${t.id}" class="${i===0?'selected':''}">${icon(t.icon)}<span>${t.name}</span><small>${t.category}</small>${icon('right')}</button>`).join('')||'<p>'+empty+'</p>';
+    $('results').innerHTML=filtered.map((t,i)=>`<button data-pick="${t.id}" class="${i===0?'selected':''}">${icon(t.icon)}<span>${t.name}</span>${favorites.has(t.id)?icon('star'):''}<small>${t.category}</small>${icon('right')}</button>`).join('')||'<p>'+empty+'</p>';
     $('results').scrollTop=0;cursor=0;
   }
   draw();
@@ -356,7 +311,7 @@ function picker(kind='all'){
       const options=defaults(catalog[id]);
       if(id==='epoch'&&active.value.trim().length===13)options.unit='Milliseconds';
       switchTool(id,{value:active.value,mode:catalog[id].category==='Encoding'?1:0,options,run:true});
-    }else switchTool(id);
+    }else if(active.id===id)closeDialog();else switchTool(id);
   };
 }
 function historyDialog(){
@@ -398,11 +353,13 @@ function manage(){
 }
 function settings(){
   openDialog('Settings',`<div class="preferences">
-    <label>Editor font size<select id="fontSize">${[13,14,15,16,18].map(n=>`<option value="${n}" ${n===+(prefs.font||15)?'selected':''}>${n} px</option>`).join('')}</select></label>
+    <label>Editor font size<select id="fontSize">${[13,14,15,16,18].map(n=>`<option value="${n}" ${n===+(prefs.font||16)?'selected':''}>${n} px</option>`).join('')}</select></label>
     <label>Light theme<input type="checkbox" id="isLight" ${light?'checked':''}></label>
     <label>Run automatically<input type="checkbox" id="instant" ${auto?'checked':''}></label>
     <label>Keep history in this tab<input type="checkbox" id="remember" ${keepHistory?'checked':''}></label>
+    <div><button id="shortcuts">${icon('keyboard')}Keyboard shortcuts</button><button id="about">About DecoderX</button></div>
     <p>Turning off history clears previous entries. Only favorites and preferences persist after a reload.</p></div>`);
+  click('shortcuts',shortcuts);click('about',about);
   $('fontSize').onchange=e=>{prefs.font=e.target.value;applyPrefs();save()};
   $('isLight').onchange=()=>$('theme').click();
   $('instant').onchange=()=>$('auto').click();
@@ -456,26 +413,13 @@ function expand(prefix){
   refreshEditors();
 }
 for(const i of document.querySelectorAll('[data-i]'))i.outerHTML=icon(i.dataset.i);
-click('nav',()=>toggleNav());
-click('shade',()=>toggleNav(false));
-wide.addEventListener('change',onWidth);
-click('workspaces',manage);click('newSpace',()=>newSpace());
-click('settings',settings);click('shortcuts',shortcuts);click('history',historyDialog);
-click('privacy',about);click('about',about);
+click('workspaces',manage);
+click('settings',settings);click('history',historyDialog);
+click('privacy',about);
 click('theme',()=>{light=!light;applyPrefs();save()});
 click('auto',()=>{auto=!auto;applyPrefs();save();if(auto)queue(true)});
-click('star',()=>{
-  const id=active.id;
-  if(favorites.has(id))favorites.delete(id);else favorites.add(id);
-  save();markFavorites();
-  notify(favorites.has(id)?'Saved to favorites':'Removed from favorites');
-});
-click('favorites',()=>picker('fav'));click('search',()=>picker());click('all',()=>picker());
+click('search',()=>picker());
 click('next',()=>picker('next'));click('detect',()=>picker('detect'));
-for(const id of ['groups','quickList'])click(id,e=>{
-  const key=e.target.closest('[data-tool]')?.dataset.tool;
-  if(key){if(key===active.id)toggleNav(false);else switchTool(key);window.scrollTo(0,0)}
-});
 click('modes',e=>{
   const button=e.target.closest('button');
   if(button)chooseMode(+button.dataset.mode);
@@ -535,15 +479,13 @@ dialog.onclick=e=>{
 };
 document.addEventListener('keydown',e=>{
   if(dialog.open)return;
-  if(e.key==='Escape'){if(expanded)expand(expanded);else toggleNav(false);return}
+  if(e.key==='Escape'){if(expanded)expand(expanded);return}
   if(e.ctrlKey||e.metaKey){
     if(e.key.toLowerCase()==='k'){e.preventDefault();if(expanded)expand(expanded);picker()}
     if(e.key==='Enter'){e.preventDefault();if(e.shiftKey){if(expanded)expand(expanded);newSpace()}else queue(true)}
   }
 });
-onWidth();
-renderNavigation();
-newSpace('base64',true);
+newSpace();
 document.fonts.ready.then(refreshEditors);
 const observer=new ResizeObserver(refreshEditors);
 observer.observe(input);observer.observe(output);

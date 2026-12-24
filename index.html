@@ -14,48 +14,22 @@
 </head>
 <body>
   <header>
-    <div class="brand"><img src="mark.svg" width="36" height="36" alt=""><span>Decoder<span>X</span></span><b>PRO</b></div>
+    <div class="brand"><img src="mark.svg" width="34" height="34" alt=""><span>Decoder<span>X</span></span></div>
+    <div class="toolRow">
+      <button id="search" aria-haspopup="dialog" title="Choose tool (Ctrl K)"><i data-i="cube"></i>Base64<i data-i="down"></i></button>
+      <div id="modes" role="group" aria-label="Operation"></div>
+    </div>
     <div class="bar">
-      <button id="nav" title="Toggle tools" aria-label="Toggle tools" aria-controls="sidebar"><i data-i="panel"></i></button>
+      <button id="auto" role="switch" aria-checked="true"><span class="switch"></span>Auto-run</button>
+      <button id="run" class="solid" hidden>Run</button>
+      <button id="options" title="Tool options" aria-label="Tool options"><i data-i="sliders"></i><span>Options</span></button>
       <div class="vline"></div>
-      <button id="workspaces" aria-label="Workspaces"><i data-i="layers"></i><span id="spaceName">Workspace 1</span><i data-i="down"></i></button>
-      <button id="newSpace" title="New workspace" aria-label="New workspace"><i data-i="plus"></i></button>
-      <div class="push"></div>
-      <button id="history" title="History" aria-label="History"><i data-i="history"></i><span>History</span></button>
-      <div class="vline"></div>
-      <button id="shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"><i data-i="keyboard"></i></button>
       <button id="theme" aria-label="Toggle theme" title="Toggle theme"><i data-i="sun"></i></button>
       <button id="settings" aria-label="Settings" title="Settings"><i data-i="settings"></i></button>
     </div>
   </header>
-  <div id="shade" hidden></div>
-  <aside id="sidebar" aria-label="Tool library">
-    <div class="sideTop">
-      <button id="search"><i data-i="search"></i>Search tools<kbd>Ctrl K</kbd></button>
-      <button id="favorites"><i data-i="star"></i>Favorites<span id="favCount">0</span></button>
-    </div>
-    <nav id="groups" aria-label="Tools"></nav>
-    <button id="privacy"><i data-i="shield"></i>Local processing<span class="dot"></span></button>
-  </aside>
   <main>
     <noscript>Enable JavaScript to run DecoderX in your browser.</noscript>
-    <div class="mainInner">
-      <section class="intro">
-        <img src="stack.svg" alt="" class="art">
-        <div class="introText">
-          <div class="eyebrow" id="category">Encoding</div>
-          <div class="heading"><h1 id="title">Base64</h1><button id="star" aria-label="Favorite tool"><i data-i="star"></i></button></div>
-          <p id="description">Convert UTF-8 text to Base64 and back.</p>
-        </div>
-      </section>
-      <div class="controls">
-        <div id="modes" role="group" aria-label="Operation"></div>
-        <div class="push"></div>
-        <button id="auto" role="switch" aria-checked="true"><span class="switch"></span>Auto-run</button>
-        <button id="run" class="solid" hidden><i data-i="bolt"></i>Run</button>
-        <div class="vline"></div>
-        <button id="options" title="Options" aria-label="Options"><i data-i="sliders"></i>Options<i data-i="down"></i></button>
-      </div>
       <div id="config" hidden></div>
       <div class="editors">
         <section class="editor" id="inPanel">
@@ -71,9 +45,9 @@
           <div class="codeArea">
             <div class="gutter" aria-hidden="true"></div>
             <pre class="mirror" id="syntax" aria-hidden="true"></pre>
-            <textarea id="input" aria-label="Input" autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Paste text or drop a file here…"></textarea>
+            <textarea id="input" aria-label="Input" autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Type, paste or drop a file…"></textarea>
           </div>
-          <div class="editorFoot"><span id="inCount"></span><span class="push"></span><span id="encoding">UTF-8</span><button id="inWrap" aria-label="Wrap input" title="Wrap input"><i data-i="wrap"></i></button></div>
+          <div class="editorFoot"><span id="inCount"></span><span class="push"></span><button id="sample"><i data-i="file"></i>Load sample</button><button id="detect" hidden><i data-i="spark"></i>Detect format</button><button id="inWrap" aria-label="Wrap input" title="Wrap input"><i data-i="wrap"></i></button></div>
         </section>
         <button id="swap" title="Swap input and output" aria-label="Swap input and output"><i data-i="swap"></i></button>
         <section class="editor" id="outPanel">
@@ -86,24 +60,17 @@
           </div>
           <div class="codeArea">
             <div class="gutter" aria-hidden="true"></div>
-            <textarea id="output" aria-label="Output" readonly spellcheck="false" placeholder="Your result will appear here…"></textarea>
+            <textarea id="output" aria-label="Output" readonly spellcheck="false" placeholder="Result appears here…"></textarea>
           </div>
-          <div class="editorFoot"><span id="outCount"></span><span class="push"></span><span id="elapsed"></span><button id="outWrap" aria-label="Wrap output" title="Wrap output"><i data-i="wrap"></i></button></div>
+          <div class="editorFoot"><span id="outCount"></span><span class="push"></span><span role="status" id="status"></span><button id="next" hidden>Use output<i data-i="arrow"></i></button><button id="outWrap" aria-label="Wrap output" title="Wrap output"><i data-i="wrap"></i></button></div>
         </section>
       </div>
-      <div class="under">
-        <button id="sample"><i data-i="file"></i>Load sample</button>
-        <button id="detect"><i data-i="spark"></i>Detect format</button>
-        <div class="push"></div>
-        <span role="status" id="status"></span>
-        <button id="next" title="Send output to a tool"><i data-i="arrow"></i>Use output</button>
-      </div>
-      <section class="quick">
-        <div class="quickTitle"><h2><i data-i="bolt"></i>Quick tools</h2><button id="all">All tools<i data-i="right"></i></button></div>
-        <div id="quickList"></div>
-      </section>
-      <footer><span>DecoderX Pro · v2.0</span><button id="about">By Mr Shiva<i data-i="info"></i></button></footer>
-    </div>
+    <footer>
+      <button id="privacy"><i data-i="shield"></i>Processed locally</button>
+      <div class="push"></div>
+      <button id="history" title="History" aria-label="History"><i data-i="history"></i>History</button>
+      <button id="workspaces" aria-label="Workspaces"><i data-i="layers"></i><span id="spaceName">Workspace 1</span><i data-i="down"></i></button>
+    </footer>
   </main>
   <dialog id="dialog" aria-labelledby="dialogTitle">
     <div class="dialogHead"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close dialog"><i data-i="close"></i></button></div>
