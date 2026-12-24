@@ -1,0 +1,88 @@
+body{background:#f3f7fc;min-height:100dvh;overflow-wrap:anywhere}
+.bar{height:72px;gap:18px;color:#435e7b;font-size:14px}
+.brand{font-size:25px;margin:0}
+.store{margin-left:auto}
+.badge,.pill{background:#e3eeff;color:#1155bb;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;letter-spacing:.1px}
+.bar button{font-size:14px}
+main.wrap{padding:36px 0 80px;max-width:1220px}
+#notice:not(:empty){color:#96203b;background:#fff0f0;padding:15px;margin-bottom:14px;border-radius:12px}
+#login{margin:clamp(8px,6vh,85px) auto;max-width:990px;border-radius:26px;overflow:hidden;background:white;box-shadow:0 18px 60px #103c6710;display:grid;grid-template-columns:46% 1fr;min-height:490px;border:1px solid var(--line)}
+#login:before{content:'';background:#b8e2ff url(hero.webp) 88% center/cover no-repeat}
+#login>form,#login>p{align-self:center;padding:clamp(24px,4vw,64px)}
+#login h1{margin:14px 0}
+#login p,.sub{font-size:14px;color:var(--muted);margin-bottom:24px}
+#login .eyebrow{font-size:11px}
+h1{font-size:clamp(28px,2.6vw,40px);letter-spacing:-.045em;line-height:1.18;margin:0}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:38px}
+#tabs button{align-items:start;justify-content:center;flex-direction:column;padding:23px 26px 19px;border:1px solid var(--line);background:#fff;border-radius:16px;gap:3px;font-size:15px;font-weight:700}
+#tabs strong{font-size:31px;letter-spacing:-1px}
+#tabs button[aria-pressed=true]{background:#073368;color:white;border-color:#073368}
+#tabs button[aria-pressed=true] small{color:#d3e9ff}
+#tabs small{font-weight:400}
+#dashboard .sectionbar{margin-bottom:20px}
+.primary,.secondary{min-height:42px;padding:11px 18px;font-size:14px}
+.sheet{border:1px solid var(--line);border-radius:16px;background:white;overflow:hidden}
+.filter{gap:10px;padding:18px;border-bottom:1px solid var(--line)}
+.filter input,.filter select{margin:0;font-size:14px}
+.filter select{width:auto;min-width:146px}
+.record{width:100%;display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:center;gap:16px;text-align:left;padding:18px 24px;border-radius:0;font-size:15px}
+.record:hover{background:#f5faff}
+.record+.record,#pages{border-top:1px solid var(--line)}
+.record .row{border:0;padding:0;min-width:0}
+.record .photo{width:63px}
+.record b{font-size:16px}
+.record .link{font-size:14px}
+.pill{justify-self:start;color:#08684f;background:#e2f7ee}
+.pill.gray{color:#5c6370;background:#eef1f5}
+.pill.alert{color:#9f4d0f;background:#fff1dd}
+#pages{display:flex;align-items:center;justify-content:space-between;padding:18px;font-size:14px}
+dialog{width:min(620px,96vw)}
+#close{font-size:24px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+#content .row{font-size:14px}
+#content .row span{flex:1}
+#content .actions{margin-top:17px;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.danger{color:#b02136;font-size:14px;font-weight:700}
+#content .note{white-space:pre-wrap;line-height:1.65}
+#content textarea{min-height:80px}
+#content .fields .check{display:flex;gap:9px;align-items:center}
+#content .check input{width:18px;margin:0}
+#content .preview{width:90px;object-fit:contain}
+#content .contact{margin:12px 0 22px;display:flex;gap:20px;flex-wrap:wrap}
+#content .sum{margin-bottom:16px}
+#content .sub{margin-bottom:12px}
+#content .delete{justify-content:flex-end}
+button:disabled{cursor:default}
+@media(max-width:850px){
+#login{grid-template-columns:37% 1fr}
+#login:before{background-position:79% center}
+.bar{gap:12px}.badge{display:none}
+.record{grid-template-columns:1.5fr 1fr auto}.record>.link{display:none}
+}
+@media(max-width:650px){
+.bar{gap:10px;font-size:12px;flex-wrap:wrap;height:auto;padding:12px 0}
+.brand{font-size:20px}.brand img{width:22px;height:28px}
+.bar button{font-size:12px}
+#account{margin-left:auto}
+#login{display:block;min-height:0;margin:8px auto;border-radius:18px}
+#login:before{display:block;height:150px;background-position:90% center;background-size:auto 190px}
+#login .eyebrow{justify-content:start}
+#login .eyebrow:after{display:none}
+main.wrap{padding:20px 0 50px}
+#tabs{gap:6px;margin-bottom:24px}
+#tabs button{padding:12px 9px;border-radius:10px;font-size:13px}
+#tabs small{font-size:11px}#tabs strong{font-size:23px}
+.primary,.secondary{padding:10px;font-size:13px}
+.filter{padding:12px;flex-wrap:wrap}
+.filter input{width:100%;font-size:16px}
+.filter select{flex:1}
+.record{grid-template-columns:1fr auto;gap:10px;padding:16px}
+.record .row{grid-column:1/-1}
+.record .photo{width:48px}
+.record b,.record{font-size:14px}
+.pill{justify-self:end}
+.pair{display:block}
+#dashboard .sectionbar{flex-wrap:wrap;gap:8px}
+h1{font-size:24px}
+#content{padding-bottom:22px}
+}

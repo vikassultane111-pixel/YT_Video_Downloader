@@ -10,6 +10,7 @@
 <link rel="preload" as="image" href="hero.webp">
 <link rel="preload" href="700Bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="client.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body id="top">
@@ -21,7 +22,7 @@
 <div class="shopmenu"><button data-do="shopmenu" aria-expanded="false" aria-controls="drop">Water Purifiers <i data-icon="down"></i></button><div id="drop" hidden></div></div>
 <button data-do="compare">Compare</button>
 <button data-do="finder">Purifier Finder</button>
-<a href="#help">Support</a>
+<a href="#help">Support</a><button data-do="contact">Contact us</button>
 </nav>
 <div class="actions">
 <button class="icon" aria-label="Search purifiers" data-do="search"><i data-icon="search"></i></button>
@@ -32,12 +33,12 @@
 <section class="hero">
 <div class="wrap">
 <div class="copy">
-<div class="eyebrow">AquaPure Pro Copper</div>
+<div class="eyebrow">Home water purifiers</div>
 <h1>Pure water.<br><span>Better living.</span></h1>
-<p>8-stage RO + UV purification with active copper and 7 litres of storage for your home.</p>
+<p>Discover the AquaPure range of home water purifiers.</p>
 <div class="buttons"><a class="primary" href="#shop">Shop purifiers <i data-icon="arrow"></i></a><button class="secondary" data-do="finder"><i data-icon="drop"></i>Find my purifier</button></div>
 </div>
-<button class="spot" data-do="view" data-id="0" aria-label="View AquaPure Pro Copper"><span><i data-icon="plus"></i></span></button>
+<button class="spot" hidden data-do="view" data-id="0" aria-label="View AquaPure Pro Copper"><span><i data-icon="plus"></i></span></button>
 </div>
 </section>
 <section class="benefits" aria-label="Shopping benefits"><div class="wrap">
@@ -52,20 +53,20 @@
 <label class="sort"><i data-icon="sort"></i><select id="order" aria-label="Sort purifiers"><option value="default">Featured</option><option value="asc">Price low to high</option><option value="desc">Price high to low</option><option value="size">Largest capacity</option></select><i data-icon="down"></i></label>
 </div>
 <noscript>Enable JavaScript to view the shop and try the demo checkout.</noscript>
-<div id="products"></div>
+<div id="products">Loading purifiers…</div>
 <div class="compareline">Choosing between models? <button class="link" data-do="compare">Compare purifiers <i data-icon="arrow"></i></button></div>
 </section>
 <section id="help"><div class="wrap section">
 <div><div class="eyebrow">AquaPure support</div><h2>How can we help?</h2>
-<button class="link" data-do="finder">Find the right purifier <i data-icon="arrow"></i></button></div>
+<button class="primary" data-do="contact">Contact us <i data-icon="arrow"></i></button></div>
 <div class="faq">
-<details><summary>Which storage capacity should I choose?</summary><p>Think about how much water you need between refills. The Minimalist stores 6 L, Pro Copper stores 7 L and Elite Alkaline stores 8 L. Use the finder to narrow down models by capacity and price.</p></details>
+<details><summary>Which storage capacity should I choose?</summary><p>Think about how much water you need between refills. Use the finder to narrow down models by capacity and price.</p></details>
 <details><summary>Is delivery and installation included?</summary><p>The displayed prices include delivery and standard setup. Extra plumbing and electrical work are outside standard installation. This preview does not schedule deliveries.</p></details>
-<details><summary>What is the warranty period?</summary><p>All three models show a two-year warranty in this sample catalogue. Coverage and service terms need confirmation before purchase.</p></details>
-<details><summary>Can I place a real order?</summary><p>This is a demo shop. Try the cart and checkout with the sample delivery details. No money is collected and no orders are sent. Your cart and wishlist stay in this browser.</p></details>
+<details><summary>What is the warranty period?</summary><p>All models show a two-year warranty in this sample catalogue. Coverage and service terms need confirmation before purchase.</p></details>
+<details><summary>Can I place a real order?</summary><p>This is a demo shop. Try the cart and checkout with the sample delivery details. Test orders are saved for the store owner. No payment or shipping takes place. Your cart and wishlist stay in this browser.</p></details>
 </div></div></section>
 </main>
-<footer class="wrap"><a class="brand" href="#top"><img width="26" height="32" src="drop.svg" alt="">AquaPure</a><span>Demo store · Illustrative products and prices</span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><a class="brand" href="#top"><img width="26" height="32" src="drop.svg" alt="">AquaPure</a><span>Demo store · Illustrative products and prices</span><a href="/admin">Admin</a><a href="#top">Back to top ↑</a></footer>
 <dialog aria-labelledby="title"><div class="heading"><h2 id="title"></h2><button data-do="close" class="icon" aria-label="Close"><i data-icon="x"></i></button></div><div id="content"></div></dialog>
 <div id="toast" role="status"></div>
 </body></html>

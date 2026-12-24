@@ -261,3 +261,17 @@ table .photo{width:100%;max-width:80px}
 .price{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+.fields label{display:block;color:var(--ink);margin-bottom:14px;font-size:14px;font-weight:700}
+.fields input,.fields textarea,.fields select,.filter input,.filter select{border:1px solid #c7d5e3;border-radius:9px;background:#fff;display:block;width:100%;padding:10px 12px;color:var(--ink);font:400 16px/1.45 Inter,sans-serif;margin-top:5px;min-width:0}
+.fields textarea{resize:vertical}
+.fields :is(input,textarea,select):focus,.filter input:focus{outline:2px solid #3681ea;outline-offset:1px}
+.fields [role=alert]:not(:empty){margin:10px 0;color:#ac2525;font-size:14px}
+.fields .full{margin-top:12px}
+.fields h3{margin-top:24px}
+#drop{max-height:70vh;overflow:auto}
+.photo.custom{object-fit:contain;mix-blend-mode:normal;background:none}
+.info,.row,.detail,table,#drop,.eyebrow,.item{overflow-wrap:anywhere}
+.tablewrap table{min-width:max-content}
+.tablewrap td,.tablewrap th{max-width:170px;min-width:90px;white-space:normal}
+@media(max-width:1080px){nav{gap:16px;font-size:13px}}
+@media(max-width:980px){nav{display:none}.mobile{display:flex}.brand{margin-right:auto}}

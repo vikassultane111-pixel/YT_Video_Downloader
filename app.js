@@ -1,9 +1,6 @@
 'use strict';
-const models = [
-  {id:0,name:'Pro Copper',price:15999,mrp:21000,litres:7,tech:'RO + UV + MTDS',tag:'Copper series',finish:'White & copper',features:['8-stage purification','Active copper stage','Adjustable taste control'],desc:'A 7-litre countertop purifier with a dedicated copper stage and adjustable taste control.'},
-  {id:1,name:'Elite Alkaline',price:18500,mrp:24500,litres:8,tech:'RO + UV + UF',tag:'Premium',finish:'Graphite black',features:['Alkaline cartridge','Ultrafiltration stage','Digital status display'],desc:'The largest tank in the collection, with an alkaline cartridge and a digital display in a graphite finish.'},
-  {id:2,name:'Minimalist',price:10999,mrp:14500,litres:6,tech:'RO + UV',tag:'Compact',finish:'Ivory white',features:['Compact body','Energy saving mode','LED status indicators'],desc:'A compact 6-litre design for smaller counters, with a simple LED indicator and an energy saving mode.'}
-];
+let models=[];
+const byId=id=>models.find(p=>p.id===id);
 const paths = {
  truck:'M2 17V5h12v12H8m6-9h4l4 5v4h-2m-6 0h2M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0m13 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M16 9v4h5',
  x:'M6 6l12 12M6 18 18 6',down:'m6 9 6 6 6-6',menu:'M3 6h18M3 12h18M3 18h18',
@@ -21,21 +18,14 @@ const paths = {
 };
 const icon = name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
-const $=id=>document.getElementById(id);
 const dialog=document.querySelector('dialog');
-const money=n=>'₹'+n.toLocaleString('en-IN');
 const discount=p=>Math.round(100*(p.mrp-p.price)/p.mrp);
-const photo=p=>`<span class="photo p${p.id}" role="img" aria-label="${p.name} in ${p.finish}"></span>`;
-const price=p=>`<div class="price"><strong>${money(p.price)}</strong><del>${money(p.mrp)}</del><span>${discount(p)}% off</span></div>`;
+const price=p=>`<div class="price"><strong>${money(p.price)}</strong>${p.mrp>p.price?`<del>${money(p.mrp)}</del><span>${discount(p)}% off</span>`:''}</div>`;
 const addBtn=p=>`<button class="primary full" data-do="add" data-id="${p.id}">${icon('bag')}Add to cart</button>`;
 const key='aquapure-shop-v1';
 let stored={};
 try{stored=JSON.parse(localStorage.getItem(key))||{}}catch{}
-const cart=models.map(({id})=>{
- const n=stored.cart?.[id];
- return Number.isInteger(n)&&n>=0&&n<=10?n:0;
-});
-const saved=new Set(models.filter(p=>Array.isArray(stored.saved)&&stored.saved.includes(p.id)).map(p=>p.id));
+const cart={};const saved=new Set();
 let timer;
 function notify(message){
  clearTimeout(timer);
@@ -43,7 +33,7 @@ function notify(message){
  timer=setTimeout(()=>$('toast').textContent='',2200);
 }
 function sync(){
- const count=cart.reduce((a,b)=>a+b,0);
+ const count=Object.values(cart).reduce((a,b)=>a+b,0);
  $('count').textContent=count;
  $('wish').hidden=!saved.size;
  $('wish').textContent=saved.size;
@@ -65,7 +55,7 @@ function render(){
   <span class="tag">${p.tag}</span>
   <button class="icon" data-do="like" data-id="${p.id}" aria-label="Save ${p.name}">${icon('heart')}</button>
   <div class="info"><h3><button data-do="view" data-id="${p.id}">${p.name}</button></h3>
-  <small>${p.tech} · ${p.litres} L storage</small>${price(p)}${addBtn(p)}</div></article>`).join('');
+  <small>${p.tech} · ${p.litres} L storage</small>${price(p)}${addBtn(p)}</div></article>`).join('')||'<p>New models coming soon.</p>';
  sync();
 }
 function drop(show=false){
@@ -82,15 +72,15 @@ function show(title,html,style=''){
  (dialog.querySelector('input[type="search"]')||dialog.querySelector('[data-do="close"]')).focus({preventScroll:true});
 }
 const allLink='<a href="#shop">Shop all purifiers '+icon('arrow')+'</a>';
-$('drop').innerHTML=models.map(p=>`<button data-do="view" data-id="${p.id}">${photo(p)}${p.name}</button>`).join('')+allLink;
 function detail(p){
  show('AquaPure '+p.name,`<div class="detail"><div>${photo(p)}</div><div>
  <h3>${p.tech} · ${p.litres} L</h3>${price(p)}
  <p>${p.desc}</p><ul class="specs">${p.features.map(f=>'<li>'+f+'</li>').join('')}<li>2-year warranty</li></ul>
  <small>Includes delivery and standard installation</small>${addBtn(p)}
- <button data-do="compare" class="secondary full">Compare models</button></div></div>`,'wide');
+ <button data-do="compare" class="secondary full">Compare models</button><button class="link full" data-do="ask" data-id="${p.id}">Ask about this model</button></div></div>`,'wide');
 }
 function compare(){
+ if(!models.length)return notify("No purifiers available.");
  const row=(name,fn)=>`<tr><th scope="row">${name}</th>${models.map(p=>'<td>'+fn(p)+'</td>').join('')}</tr>`;
  show('Compare purifiers',`<div class="tablewrap"><table><thead><tr><th>Model</th>${models.map(p=>`<th scope="col">${photo(p)}${p.name}</th>`).join('')}</tr></thead><tbody>
  ${row('Price',p=>money(p.price))}${row('Storage',p=>p.litres+' L')}${row('Filtration',p=>p.tech)}
@@ -111,10 +101,11 @@ function search(){
  filter();
 }
 function finder(){
+ if(!models.length)return notify("No purifiers available.");
  const options=(name,values)=>Object.entries(values).map(([value,label],i)=>`<label class="choice">${label}<input type="radio" name="${name}" value="${value}" ${i===0?'checked':''}></label>`).join('');
  show('Find my purifier',`<form id="finder">
- <fieldset><legend>How much storage do you need?</legend>${options('size',{6:'6 litres or more',7:'7 litres or more',8:'8 litres'})}</fieldset>
- <fieldset><legend>What’s your budget?</legend>${options('budget',{12000:'Up to ₹12,000',16000:'Up to ₹16,000',20000:'Up to ₹20,000'})}</fieldset>
+ <fieldset><legend>How much storage do you need?</legend>${options('size',Object.fromEntries(models.map(p=>[p.litres,p.litres+' litres or more'])))}</fieldset>
+ <fieldset><legend>What’s your budget?</legend>${options('budget',Object.fromEntries(models.map(p=>[p.price,'Up to '+money(p.price)])))}</fieldset>
  <button type="submit" class="primary full">See my match ${icon('arrow')}</button></form>`);
  $('finder').onsubmit=e=>{
   e.preventDefault();
@@ -128,7 +119,7 @@ function finder(){
 const empty=(symbol,title)=>`<div class="empty">${icon(symbol)}<h3>${title}</h3><a href="#shop" class="primary">Shop purifiers</a></div>`;
 function savedList(){
  show('Wishlist',[...saved].map(id=>{
-  const p=models[id];
+  const p=byId(id);
   return `<div class="row">${photo(p)}<div><button data-do="view" data-id="${id}"><b>${p.name}</b></button><small>${money(p.price)}</small>
   <button class="link" data-do="add" data-id="${id}">Add to cart</button></div>
   <button class="icon" data-do="like" data-id="${id}" aria-label="Remove ${p.name} from wishlist">${icon('x')}</button></div>`;
@@ -149,29 +140,13 @@ function showCart(){
   <div class="qty">${change('minus','minus','Decrease',n===1)}${n}${change('plus','plus','Increase',n===10)}</div></div>
   <aside><b>${money(n*p.price)}</b><br>${change('remove','trash','Remove')}</aside></div>`;
  }).join('');
- show('Shopping cart',rows?rows+summary()+'<button class="primary full" data-do="checkout">Demo checkout '+icon('arrow')+'</button><a class="link full" href="#shop">Continue shopping</a>':empty('bag','Your cart is empty'),'drawer');
-}
-function checkout(){
- if(!total())return showCart();
- show('Demo checkout',`<p class="note">This is a test order. No payment will be collected and nothing will be shipped.</p>
- <h3>Delivery</h3><p>Sample customer<br>12 Demo Road, Pune, Maharashtra 411001</p>
- <label class="choice">Standard delivery with installation<input type="radio" checked name="delivery"></label>
- <h3>Review order</h3>
- ${selected().map(p=>`<div class="row">${photo(p)}<span>${p.name} × ${cart[p.id]}</span>${money(p.price*cart[p.id])}</div>`).join('')}
- ${summary()}<button data-do="place" class="primary full">Place demo order</button>
- <button data-do="cart" class="link full">Edit cart</button>`,'drawer');
-}
-function complete(){
- const amount=total();
- if(!amount)return showCart();
- cart.fill(0);sync();
- show('Demo checkout',`<div class="center">${icon('check')}<h3>Demo order complete</h3><p>Order total ${money(amount)} · Amount charged ₹0</p><p>No order was sent to a seller.</p><a href="#shop" class="primary">Return to shop</a></div>`);
+ show('Shopping cart',rows?rows+summary()+'<button class="primary full" data-do="checkout">Test checkout '+icon('arrow')+'</button><a class="link full" href="#shop">Continue shopping</a>':empty('bag','Your cart is empty'),'drawer');
 }
 const actions={
  dismiss:()=>document.querySelector('.notice').remove(),
- menu:()=>show('Menu',`<div class="menu">${allLink}<button data-do="compare">Compare</button><button data-do="finder">Purifier Finder</button><a href="#help">Support</a></div>`,'drawer'),
+ menu:()=>show('Menu',`<div class="menu">${allLink}<button data-do="compare">Compare</button><button data-do="finder">Purifier Finder</button><a href="#help">Support</a><button data-do="contact">Contact us</button></div>`,'drawer'),
  shopmenu:()=>drop($('drop').hidden),close:()=>dialog.close(),search,finder,compare,cart:showCart,saved:savedList,
- view:id=>detail(models[id]),checkout,place:complete,
+ view:id=>detail(byId(id)),checkout,contact:()=>contact(),ask:contact,
  like:id=>{
   if(saved.has(id))saved.delete(id);else saved.add(id);
   sync();
@@ -196,4 +171,68 @@ dialog.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')drop()});
 document.addEventListener('focusin',e=>{if(!e.target.closest('.shopmenu'))drop()});
 $('order').onchange=render;
-render();
+
+const field=(label,name,max,extra='')=>`<label>${label}<input name="${name}" maxlength="${max}" required ${extra}></label>`;
+const identity=field('Name','name',80,'minlength="2" autocomplete="name"')+field('Email','email',150,'type="email" autocomplete="email"');
+function submitCustomer(route,items){
+ const form=$('customer');
+ const key=crypto.randomUUID();
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const button=form.querySelector('[type="submit"]');
+  const data=Object.fromEntries(new FormData(form));
+  button.disabled=true; $('issue').textContent='Sending…';
+  try{
+   const r=await api(route,{...data,key,items});
+   if(items){
+    for(const i of items)cart[i.id]=Math.max(0,(cart[i.id]||0)-i.qty);
+    sync();
+   }
+   show(items?'Test checkout':'Contact us',`<div class="center">${icon('check')}<h3>${items?'Test order saved':'Message sent'}</h3><p>Reference <b>${escapeText(r.id)}</b></p><p>${items?'Order total '+money(r.total)+' · Amount charged ₹0. No items will be shipped.':'Your message is in the store inbox. Look out for replies at the email you provided.'}</p><a href="#shop" class="primary">Return to shop</a></div>`);
+  }catch(err){button.disabled=false;form.querySelector('[role="alert"]').textContent=err.message}
+ };
+}
+function contact(id){
+ const subject=id===undefined?'':byId(id)?.name||'';
+ show('Contact us',`<p class="note">Send a question to the AquaPure test store. Your message and email will be saved for the store owner. Please avoid sensitive details.</p>
+ <form class="fields" id="customer">${identity}${field('Subject','subject',100,`value="${subject}" placeholder="Product, order or service"`)}
+ <label>Message<textarea name="message" maxlength="1800" minlength="5" required rows="5" placeholder="How can we help?"></textarea></label>
+ <div id="issue" role="alert"></div><button class="primary full" type="submit">Send message ${icon('arrow')}</button></form>`);
+ submitCustomer('messages');
+}
+function checkout(){
+ if(!total())return showCart();
+ const items=selected().map(p=>({id:p.id,version:p.version,qty:cart[p.id]}));
+ show('Test checkout',`<p class="note">Use sample details. This saves a test order in the store database. No payment or shipment will be made.</p>
+ <form id="customer" class="fields" autocomplete="off">${identity}
+ ${field('Mobile number','phone',10,'type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" placeholder="10 digits"')}
+ <label>Delivery address<textarea name="address" rows="2" minlength="6" required maxlength="320" placeholder="House, street, city and state"></textarea></label>
+ ${field('PIN code','pin',6,'inputmode="numeric" pattern="[1-9][0-9]{5}"')}
+ <h3>Review order</h3>${selected().map(p=>`<div class="row">${photo(p)}<span>${p.name} × ${cart[p.id]}</span>${money(p.price*cart[p.id])}</div>`).join('')}
+ ${summary()}<div id="issue" role="alert"></div><button type="submit" class="primary full">Place test order</button>
+ <button type="button" data-do="cart" class="link full">Edit cart</button></form>`,'drawer');
+ submitCustomer('orders',items);
+}
+async function start(){
+ try{
+  models=(await api('catalog')).map(displayProduct);
+  for(const p of models){
+   const n=stored.cart?.[p.id];
+   cart[p.id]=Number.isInteger(n)&&n>0&&n<=10?n:0;
+   if(Array.isArray(stored.saved)&&stored.saved.includes(p.id))saved.add(p.id);
+  }
+  $('drop').innerHTML=models.map(p=>`<button data-do="view" data-id="${p.id}">${photo(p)}${p.name}</button>`).join('')+allLink;
+  const featured=byId(0);
+  const spot=document.querySelector('.spot');
+  if(featured){
+   document.querySelector('.hero .eyebrow').innerHTML='AquaPure '+featured.name;
+   document.querySelector('.copy p').innerHTML=featured.version===1?'8-stage RO + UV purification with active copper and 7 litres of storage for your home.':`${featured.tech} purification with ${featured.litres} litres of storage for your home.`;
+   spot.hidden=false;
+  }
+  render();
+ }catch{
+  $('products').innerHTML='<p>Unable to load purifiers. <a class="link" href="/">Reload store</a></p>';
+ }
+}
+start();
+

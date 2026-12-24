@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="robots" content="noindex,nofollow"><title>AquaPure · Store admin</title>
+ <link rel="icon" href="/drop.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/admin.css">
+ <script src="/client.js" defer></script><script src="/admin.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="/admin"><img src="/drop.svg" alt="" width="28" height="34">AquaPure</a><span class="badge">Admin</span>
+<a href="/" class="store">View store ↗</a>
+<button id="account" hidden>Password</button><button id="logout" hidden>Sign out</button>
+</div></header>
+<main class="wrap">
+<div id="notice" role="alert"></div>
+<section id="login"><p>Opening store admin…</p></section>
+<section hidden id="dashboard">
+<div id="tabs"></div>
+<div class="sectionbar"><h1 id="heading"></h1><div class="actions"><button class="secondary" id="reload">Refresh</button><button id="create" class="primary">+ Add product</button></div></div>
+<div class="sheet">
+<form class="filter" id="filter"><input type="search" id="query" maxlength="80" aria-label="Search" placeholder="Search products"><select id="status" aria-label="Filter status"></select><button class="primary">Search</button></form>
+<div id="records"></div>
+<div id="pages" hidden><button class="link" id="prev">← Previous</button><span id="page"></span><button class="link" id="next">Next →</button></div>
+</div>
+</section>
+</main>
+<dialog aria-labelledby="title"><div class="heading"><h2 id="title"></h2><button id="close" aria-label="Close" class="icon">×</button></div><div id="content"></div></dialog>
+<div id="toast" role="status"></div>
+</body></html>
