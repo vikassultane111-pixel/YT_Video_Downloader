@@ -1,492 +1,199 @@
-import {icon} from './icons.js';
-import {catalog,tools,defaults} from './tools.js';
-import {transform,maxBytes} from './engine.js';
-
+'use strict';
+const models = [
+  {id:0,name:'Pro Copper',price:15999,mrp:21000,litres:7,tech:'RO + UV + MTDS',tag:'Copper series',finish:'White & copper',features:['8-stage purification','Active copper stage','Adjustable taste control'],desc:'A 7-litre countertop purifier with a dedicated copper stage and adjustable taste control.'},
+  {id:1,name:'Elite Alkaline',price:18500,mrp:24500,litres:8,tech:'RO + UV + UF',tag:'Premium',finish:'Graphite black',features:['Alkaline cartridge','Ultrafiltration stage','Digital status display'],desc:'The largest tank in the collection, with an alkaline cartridge and a digital display in a graphite finish.'},
+  {id:2,name:'Minimalist',price:10999,mrp:14500,litres:6,tech:'RO + UV',tag:'Compact',finish:'Ivory white',features:['Compact body','Energy saving mode','LED status indicators'],desc:'A compact 6-litre design for smaller counters, with a simple LED indicator and an energy saving mode.'}
+];
+const paths = {
+ truck:'M2 17V5h12v12H8m6-9h4l4 5v4h-2m-6 0h2M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0m13 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M16 9v4h5',
+ x:'M6 6l12 12M6 18 18 6',down:'m6 9 6 6 6-6',menu:'M3 6h18M3 12h18M3 18h18',
+ search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',
+ heart:'M12 21 3.6 12.6C-1.8 6.2 6-.8 12 5.8 18-.8 25.8 6.2 20.4 12.6Z',
+ bag:'M4 7.5h16l1 13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM8 9V6a4 4 0 0 1 8 0v3',
+ arrow:'M3 12h17m-7-7 7 7-7 7',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+ drop:'M12 2C10 6 4.8 10.2 4.8 15a7.2 7.2 0 0 0 14.4 0C19.2 10.2 14 6 12 2ZM8.5 15q0 2.5 2.5 3',
+ shield:'M12 2q4 2.8 9 3v6q0 7-9 11-9-4-9-11V5q5-.2 9-3ZM8 12l3 3 5-6',
+ tool:'M21 5a6 6 0 0 1-7.6 7.8l-8.2 8.1a2 2 0 0 1-2.8-2.8l8.2-8.2a6 6 0 0 1 7.6-7.5l-4.1 4 3 3z',
+ help:'M3 14v-2a9 9 0 1 1 18 0v5q0 5-9 5M3 11h4v8H5a2 2 0 0 1-2-2zm18 0h-4v8h2a2 2 0 0 0 2-2z',
+ sort:'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m5 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l3 3 7-7',
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7'
+};
+const icon = name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
 const $=id=>document.getElementById(id);
-const input=$('input'), output=$('output'), dialog=$('dialog');
-
-const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const encode=new TextEncoder();
-const bytes=s=>encode.encode(s).length;
-const count=n=>n.toLocaleString('en-US');
-const size=n=>count(n)+(n===1?' byte':' bytes');
-const click=(id,handler)=>$(id).addEventListener('click',handler);
-const pressed=(node,on)=>node.setAttribute('aria-pressed',String(on));
-const clean=s=>s.replace(/\r\n?/g,'\n');
-const storageKey='dx.preview.preferences.v2';
-let prefs={};
-try{prefs=JSON.parse(localStorage.getItem(storageKey))||{}}catch{}
-let favorites=new Set((Array.isArray(prefs.favorites)?prefs.favorites:[]).filter(id=>Object.hasOwn(catalog,id)));
-let auto=prefs.auto!==false, light=prefs.light===true, keepHistory=prefs.history!==false;
-let sequence=0,history=[],active,spaces=[],expanded,notification;
-let timer,worker,deadline,generation=0;
-const current=()=>catalog[active.id];
+const dialog=document.querySelector('dialog');
+const money=n=>'₹'+n.toLocaleString('en-IN');
+const discount=p=>Math.round(100*(p.mrp-p.price)/p.mrp);
+const photo=p=>`<span class="photo p${p.id}" role="img" aria-label="${p.name} in ${p.finish}"></span>`;
+const price=p=>`<div class="price"><strong>${money(p.price)}</strong><del>${money(p.mrp)}</del><span>${discount(p)}% off</span></div>`;
+const addBtn=p=>`<button class="primary full" data-do="add" data-id="${p.id}">${icon('bag')}Add to cart</button>`;
+const key='aquapure-shop-v1';
+let stored={};
+try{stored=JSON.parse(localStorage.getItem(key))||{}}catch{}
+const cart=models.map(({id})=>{
+ const n=stored.cart?.[id];
+ return Number.isInteger(n)&&n>=0&&n<=10?n:0;
+});
+const saved=new Set(models.filter(p=>Array.isArray(stored.saved)&&stored.saved.includes(p.id)).map(p=>p.id));
+let timer;
 function notify(message){
-  clearTimeout(notification);
-  $('toast').textContent=message;
-  notification=setTimeout(()=>$('toast').textContent='',2700);
+ clearTimeout(timer);
+ $('toast').textContent=message;
+ timer=setTimeout(()=>$('toast').textContent='',2200);
 }
-function save(){
-  try{localStorage.setItem(storageKey,JSON.stringify({auto,light,history:keepHistory,favorites:[...favorites],font:prefs.font}))}
-  catch{notify('Preferences will last for this tab only.')}
+function sync(){
+ const count=cart.reduce((a,b)=>a+b,0);
+ $('count').textContent=count;
+ $('wish').hidden=!saved.size;
+ $('wish').textContent=saved.size;
+ document.querySelector('[data-do="cart"]').setAttribute('aria-label','Shopping cart, '+count+' items');
+ document.querySelectorAll('[data-do="like"]').forEach(b=>{
+   const active=saved.has(+b.dataset.id);
+   b.classList.toggle('liked',active);
+   b.setAttribute('aria-pressed',String(active));
+ });
+ try{localStorage.setItem(key,JSON.stringify({cart,saved:[...saved]}))}catch{}
 }
-function openDialog(title,markup){
-  $('dialogTitle').textContent=title;
-  $('modal').innerHTML=markup;
-  if(!dialog.open)dialog.showModal();
-  dialog.scrollTop=0;
-  $('modal').querySelector('input[type=search]')?.focus();
+function render(){
+ const order=$('order').value;
+ const list=[...models];
+ if(order==='size')list.sort((a,b)=>b.litres-a.litres);
+ if(['asc','desc'].includes(order))list.sort((a,b)=>(a.price-b.price)*(order==='asc'?1:-1));
+ $('products').innerHTML=list.map(p=>`<article>
+  <button class="visual" data-do="view" data-id="${p.id}" aria-label="View ${p.name}">${photo(p)}</button>
+  <span class="tag">${p.tag}</span>
+  <button class="icon" data-do="like" data-id="${p.id}" aria-label="Save ${p.name}">${icon('heart')}</button>
+  <div class="info"><h3><button data-do="view" data-id="${p.id}">${p.name}</button></h3>
+  <small>${p.tech} · ${p.litres} L storage</small>${price(p)}${addBtn(p)}</div></article>`).join('');
+ sync();
 }
-function closeDialog(){
-  dialog.close();
-  $('modal').replaceChildren();
+function drop(show=false){
+ $('drop').hidden=!show;
+ document.querySelector('[data-do="shopmenu"]').setAttribute('aria-expanded',String(show));
 }
-function applyPrefs(){
-  document.documentElement.classList.toggle('light',light);
-  document.documentElement.dataset.font=['13','14','15','16','18'].includes(prefs.font)?prefs.font:'16';
-  $('theme').innerHTML=icon(light?'moon':'sun');
-  $('theme').title=light?'Dark theme':'Light theme';
-  $('auto').setAttribute('aria-checked',String(auto));
-  $('run').hidden=auto;
-  refreshEditors();
+function show(title,html,style=''){
+ drop();
+ $('title').textContent=title;
+ $('content').innerHTML=html;
+ dialog.className=style;
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+ (dialog.querySelector('input[type="search"]')||dialog.querySelector('[data-do="close"]')).focus({preventScroll:true});
 }
-function blank(id='base64'){
-  return {name:'Workspace '+(++sequence),id,value:'',mode:0,options:defaults(catalog[id]),result:'',raw:null,fileName:'',sample:false,wrap:[true,true],config:false,valid:false};
+const allLink='<a href="#shop">Shop all purifiers '+icon('arrow')+'</a>';
+$('drop').innerHTML=models.map(p=>`<button data-do="view" data-id="${p.id}">${photo(p)}${p.name}</button>`).join('')+allLink;
+function detail(p){
+ show('AquaPure '+p.name,`<div class="detail"><div>${photo(p)}</div><div>
+ <h3>${p.tech} · ${p.litres} L</h3>${price(p)}
+ <p>${p.desc}</p><ul class="specs">${p.features.map(f=>'<li>'+f+'</li>').join('')}<li>2-year warranty</li></ul>
+ <small>Includes delivery and standard installation</small>${addBtn(p)}
+ <button data-do="compare" class="secondary full">Compare models</button></div></div>`,'wide');
 }
-function newSpace(id='base64'){
-  if(spaces.length>=10)return notify('Close a workspace to add another. The limit is 10.');
-  const w=blank(id);
-  spaces.push(w);
-  showSpace(w);
+function compare(){
+ const row=(name,fn)=>`<tr><th scope="row">${name}</th>${models.map(p=>'<td>'+fn(p)+'</td>').join('')}</tr>`;
+ show('Compare purifiers',`<div class="tablewrap"><table><thead><tr><th>Model</th>${models.map(p=>`<th scope="col">${photo(p)}${p.name}</th>`).join('')}</tr></thead><tbody>
+ ${row('Price',p=>money(p.price))}${row('Storage',p=>p.litres+' L')}${row('Filtration',p=>p.tech)}
+ ${row('Feature',p=>p.features[0])}${row('Colour',p=>p.finish)}${row('Warranty',()=> '2 years')}
+ ${row('Details',p=>`<button data-do="view" data-id="${p.id}" aria-label="View ${p.name}">View →</button>`)}</tbody></table></div>`,'wide');
 }
-function showSpace(w){
-  active=w;
-  $('spaceName').textContent=w.name;
-  input.value=w.value;
-  input.readOnly=!!w.raw;
-  for(const area of [input,output])area.scrollTop=area.scrollLeft=0;
-  renderTool();
-  applyPrefs();
-  queue(w.sample||w.valid);
+const item=p=>`<button class="row item" data-do="view" data-id="${p.id}">${photo(p)}<span><strong>${p.name}</strong><small>${p.tech} · ${p.litres} L</small></span>${money(p.price)}${icon('arrow')}</button>`;
+function search(){
+ show('Search purifiers',`<label class="searchbox">${icon('search')}<input type="search" aria-label="Search" placeholder="Try copper, 8 L or RO" maxlength="80"></label><div id="matches"></div>`);
+ const field=dialog.querySelector('input');
+ function filter(){
+  const clean=s=>s.toLowerCase().replace(/\s/g,'');
+  const q=clean(field.value);
+  $('matches').innerHTML=models.filter(p=>clean(['AquaPure',p.name,p.tech,p.litres+'L',p.finish,...p.features].join(' ')).includes(q)).map(item).join('')||'<p>No matches. Try a model name or storage capacity.</p>';
+ }
+ field.oninput=filter;
+ field.onkeydown=e=>{if(e.key==='Enter')$('matches').querySelector('button')?.click()};
+ filter();
 }
-function switchTool(id,opts={}){
-  if(!Object.hasOwn(catalog,id))return;
-  const w=active;
-  const sample=opts.value===undefined&&w.sample;
-  const value=opts.value??(sample?catalog[id].sample:w.raw?'':w.value);
-  const fileName=!w.raw&&!sample&&value===w.value?w.fileName:'';
-  Object.assign(w,{id,value,mode:opts.mode??0,options:opts.options??defaults(catalog[id]),config:['regex','case'].includes(id),raw:null,fileName,sample,valid:false});
-  if(opts.sample!==undefined)w.sample=opts.sample;
-  closeDialog();
-  showSpace(w);
-  if(opts.run)queue(true);
+function finder(){
+ const options=(name,values)=>Object.entries(values).map(([value,label],i)=>`<label class="choice">${label}<input type="radio" name="${name}" value="${value}" ${i===0?'checked':''}></label>`).join('');
+ show('Find my purifier',`<form id="finder">
+ <fieldset><legend>How much storage do you need?</legend>${options('size',{6:'6 litres or more',7:'7 litres or more',8:'8 litres'})}</fieldset>
+ <fieldset><legend>What’s your budget?</legend>${options('budget',{12000:'Up to ₹12,000',16000:'Up to ₹16,000',20000:'Up to ₹20,000'})}</fieldset>
+ <button type="submit" class="primary full">See my match ${icon('arrow')}</button></form>`);
+ $('finder').onsubmit=e=>{
+  e.preventDefault();
+  const form=new FormData(e.target);
+  const size=+form.get('size'),budget=+form.get('budget');
+  const best=models.filter(p=>p.litres>=size).sort((a,b)=>a.price-b.price)[0];
+  const over=best.price-budget;
+  show(over>0?'Closest match':'Your match',`<p class="note">${over>0?'No exact match. This model meets your storage requirement and costs '+money(over)+' more than your budget.':'The lowest-priced model with at least '+size+' L of storage within your budget.'}</p>${item(best)}<button class="secondary full" data-do="finder">Change preferences</button><button class="full link" data-do="compare">Compare all models</button>`);
+ };
 }
-function renderTool(){
-  const t=current();
-  document.title=t.name+' · DecoderX Pro';
-  $('search').innerHTML=icon(t.icon)+'<span>'+t.name+'</span>'+icon('down');
-  $('search').setAttribute('aria-label','Choose tool, '+t.name);
-  $('swap').hidden=t.modes.length<2;
-  $('options').hidden=!t.options.length;
-  $('modes').innerHTML=t.modes.map((name,i)=>`<button data-mode="${i}" aria-pressed="${i===active.mode}">${name}</button>`).join('');
-  renderOptions();
-  const hint={uuid:'Enter a quantity from 1 to 1,000…',diff:'Paste the first text, then a line with --- and the second text…',epoch:active.mode?'Enter an ISO date with a time zone…':'Enter a Unix timestamp…'};
-  input.placeholder=hint[t.id]||'Type, paste or drop a file…';
+const empty=(symbol,title)=>`<div class="empty">${icon(symbol)}<h3>${title}</h3><a href="#shop" class="primary">Shop purifiers</a></div>`;
+function savedList(){
+ show('Wishlist',[...saved].map(id=>{
+  const p=models[id];
+  return `<div class="row">${photo(p)}<div><button data-do="view" data-id="${id}"><b>${p.name}</b></button><small>${money(p.price)}</small>
+  <button class="link" data-do="add" data-id="${id}">Add to cart</button></div>
+  <button class="icon" data-do="like" data-id="${id}" aria-label="Remove ${p.name} from wishlist">${icon('x')}</button></div>`;
+ }).join('')||empty('heart','Your wishlist is empty'),'drawer');
 }
-function renderOptions(){
-  const t=current();
-  $('config').hidden=!active.config||!t.options.length;
-  $('options').setAttribute('aria-expanded',String(!$('config').hidden));
-  $('config').innerHTML=t.options.map(([key,label,values])=>{
-    const v=active.options[key];
-    if(Array.isArray(values))return `<label>${label}<select data-opt="${key}">${values.map(a=>`<option ${v===a?'selected':''}>${a}</option>`).join('')}</select></label>`;
-    if(typeof values==='object')return `<label>${label}<input type="text" data-opt="${key}" value="${esc(v)}" autocomplete="off" maxlength="512"></label>`;
-    return `<label><input data-opt="${key}" type="checkbox" ${v?'checked':''}>${label}</label>`;
-  }).join('')+'<button id="reset">Reset</button>';
-  click('reset',()=>{active.options=defaults(t);renderOptions();queue()});
+const selected=()=>models.filter(p=>cart[p.id]);
+const total=()=>selected().reduce((sum,p)=>sum+cart[p.id]*p.price,0);
+function summary(){
+ return `<div class="sum">Subtotal<span>${money(total())}</span></div>
+ <div class="sum">Delivery &amp; installation<span class="free">Free</span></div>
+ <div class="sum total">Total<span>${money(total())}</span></div>`;
 }
-function highlight(s){
-  let out='',offset=0;
-  for(const match of s.matchAll(/"(?:[^"\\]|\\.)*"|\b(?:false|null|true)\b|-?\b\d+(?:\.\d+)?/g)){
-    const token=match[0];
-    const kind=token[0]==='"'?/^\s*:/.test(s.slice(match.index+token.length,match.index+token.length+256))?'field':'literal':'constant';
-    out+=esc(s.slice(offset,match.index))+'<span class="'+kind+'">'+esc(token)+'</span>';
-    offset=match.index+token.length;
-  }
-  return out+esc(s.slice(offset))+'\n';
+function showCart(){
+ const rows=selected().map(p=>{
+  const n=cart[p.id];
+  const change=(action,symbol,label,limit)=>`<button data-do="${action}" data-id="${p.id}" aria-label="${label} ${p.name}" ${limit?'disabled':''}>${icon(symbol)}</button>`;
+  return `<div class="row cartrow">${photo(p)}<div><strong>${p.name}</strong><small>${money(p.price)} each</small>
+  <div class="qty">${change('minus','minus','Decrease',n===1)}${n}${change('plus','plus','Increase',n===10)}</div></div>
+  <aside><b>${money(n*p.price)}</b><br>${change('remove','trash','Remove')}</aside></div>`;
+ }).join('');
+ show('Shopping cart',rows?rows+summary()+'<button class="primary full" data-do="checkout">Demo checkout '+icon('arrow')+'</button><a class="link full" href="#shop">Continue shopping</a>':empty('bag','Your cart is empty'),'drawer');
 }
-function syncScroll(area){
-  const gutter=area.parentNode.querySelector('.gutter');
-  gutter.scrollTop=area.scrollTop;
-  if(area===input){
-    $('syntax').scrollTop=area.scrollTop;
-    $('syntax').scrollLeft=area.scrollLeft;
-  }
+function checkout(){
+ if(!total())return showCart();
+ show('Demo checkout',`<p class="note">This is a test order. No payment will be collected and nothing will be shipped.</p>
+ <h3>Delivery</h3><p>Sample customer<br>12 Demo Road, Pune, Maharashtra 411001</p>
+ <label class="choice">Standard delivery with installation<input type="radio" checked name="delivery"></label>
+ <h3>Review order</h3>
+ ${selected().map(p=>`<div class="row">${photo(p)}<span>${p.name} × ${cart[p.id]}</span>${money(p.price*cart[p.id])}</div>`).join('')}
+ ${summary()}<button data-do="place" class="primary full">Place demo order</button>
+ <button data-do="cart" class="link full">Edit cart</button>`,'drawer');
 }
-const measure=document.createElement('canvas').getContext('2d');
-function updateEditor(area){
-  const isIn=area===input, prefix=isIn?'in':'out',s=area.value;
-  area.parentElement.classList.toggle('empty',!s);
-  const wrap=active.wrap[isIn?0:1];
-  const paint=isIn&&s.length<40000&&/^\s*[\[{]/.test(s)&&!active.raw;
-  area.classList.toggle('nowrap',!wrap);
-  area.classList.toggle('paint',paint);
-  if(isIn){
-    $('syntax').classList.toggle('nowrap',!wrap);
-    $('syntax').innerHTML=paint?highlight(s):'';
-  }
-  const gutter=area.parentNode.querySelector('.gutter');
-  const style=getComputedStyle(area);
-  measure.font=style.fontSize+' '+style.fontFamily;
-  const length=Math.max(1,Math.floor((area.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight))/measure.measureText('0').width));
-  const lines=s.split('\n',5000);
-  gutter.textContent=lines.map((line,i)=>{
-    const rows=wrap?Math.min(2000,Math.max(1,Math.ceil(line.replaceAll('\t','  ').length/length))):1;
-    return i+1+'\n'.repeat(rows-1);
-  }).join('\n')+'\n';
-  pressed($(prefix+'Wrap'),wrap);
-  let chars=s.length;
-  for(let i=0;i<s.length;i++)if(s.codePointAt(i)>65535){chars--;i++}
-  $(prefix+'Count').textContent=isIn&&active.raw?size(active.raw.byteLength):count(chars)+(chars===1?' char':' chars')+'  ·  '+size(bytes(s));
-  syncScroll(area);
+function complete(){
+ const amount=total();
+ if(!amount)return showCart();
+ cart.fill(0);sync();
+ show('Demo checkout',`<div class="center">${icon('check')}<h3>Demo order complete</h3><p>Order total ${money(amount)} · Amount charged ₹0</p><p>No order was sent to a seller.</p><a href="#shop" class="primary">Return to shop</a></div>`);
 }
-function refreshEditors(){
-  if(!active)return;
-  updateEditor(input);updateEditor(output);
-}
-function remember(w){
-  if(!keepHistory||w.raw||w.fileName||w.sample||!w.value||w.value.length>65536)return;
-  const item={id:w.id,value:w.value,mode:w.mode,options:{...w.options},time:new Date()};
-  const last=history[0];
-  if(last&&last.id===w.id&&last.mode===w.mode&&item.time-last.time<3000)history.shift();
-  history.unshift(item);history.length=Math.min(20,history.length);
-}
-function cancel(){
-  generation++;
-  worker?.terminate();worker=null;
-  clearTimeout(deadline);clearTimeout(timer);
-}
-function updateResult({value='',error='',pending='',valid=false}={}){
-  active.result=value;
-  active.valid=valid;
-  output.value=error||value;
-  output.classList.toggle('error',!!error);
-  $('status').textContent=error?'Check input':pending;
-  $('sample').hidden=!!active.value||!!active.raw;
-  $('detect').hidden=!active.value||!!active.raw;
-  $('next').hidden=!valid||!value||bytes(value)>maxBytes;
-  $('copy').disabled=$('download').disabled=!valid;
-  $('next').disabled=!valid||bytes(value)>maxBytes;
-  $('swap').disabled=$('next').disabled||active.raw!==null;
-  updateEditor(output);
-}
-function queue(force=false){
-  cancel();
-  const w=active,jobId=generation;
-  updateEditor(input);
-  $('clear').disabled=!w.value&&!w.raw;
-  if(!w.value&&!w.raw){updateResult();return}
-  if(!force&&!auto){updateResult({pending:'Ready to run'});return}
-  if(bytes(w.value)>maxBytes){updateResult({error:'Text exceeds 1 MB. Use a smaller input.'});return}
-  updateResult({pending:'Processing…'});
-  timer=setTimeout(()=>{
-    const job={id:w.id,value:w.value,raw:w.raw,options:w.options,mode:w.mode};
-    const done=data=>{
-      if(jobId!==generation)return;
-      clearTimeout(deadline);
-      worker?.terminate();worker=null;
-      if(!data.error)remember(w);
-      updateResult({...data,valid:!data.error});
-    };
-    if(!['regex','diff','gzip','deflate'].includes(w.id)&&!w.raw&&w.value.length<8192){
-      const start=performance.now();
-      transform(job).then(value=>done({value,elapsed:performance.now()-start})).catch(e=>done({error:e instanceof URIError?'Invalid URL escape sequence. Check the percent escapes.':e.message.slice(0,260)}));
-    }else{
-      worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
-      worker.onmessage=e=>done(e.data);
-      worker.onerror=()=>done({error:'The background task could not run. Reload this page to retry.'});
-      deadline=setTimeout(()=>done({error:'Operation stopped after 5 seconds. Try a smaller input or simpler expression.'}),5000);
-      worker.postMessage(job);
-    }
-  },force?0:160);
-}
-function replace(value,{sample=false,raw=null,fileName='',force=false}={}){
-  active.sample=sample;
-  active.raw=raw;
-  active.fileName=fileName;
-  input.readOnly=!!raw;
-  input.value=value;
-  active.value=input.value;
-  input.scrollTop=input.scrollLeft=0;
-  queue(force);
-}
-async function sample(mode=active.mode){
-  const w=active,t=current();
-  let value=t.sample;
-  if(mode===1){
-    try{value=await transform({id:t.id,value,mode:0,options:w.options})}
-    catch(e){return notify(e.message)}
-  }
-  if(active===w&&w.id===t.id&&mode===active.mode)replace(value,{sample:true,force:true});
-}
-function chooseMode(mode){
-  if(mode===active.mode){
-    if(current().modes.length===1)queue(true);
-    return;
-  }
-  active.mode=mode;
-  renderTool();
-  if(active.sample)sample(mode);
-  else queue();
-}
-function swap(){
-  if($('swap').disabled)return;
-  const w=active;
-  const result=w.result,mode=w.mode;
-  if(current().modes.length===2)w.mode=1-mode;
-  renderTool();
-  replace(result,{force:true});
-
-}
-
-
-function detect(){
-  const s=active.value.trim();
-  if(!s||active.raw)return [];
-  const ids=[];
-  if(/^[{[]/.test(s))try{JSON.parse(s);ids.push('json')}catch{}
-  if(/^https?:\/\//i.test(s))ids.push('query');
-  if(/%[a-f\d]{2}/i.test(s))ids.push('url');
-  if(/\\u[a-f\d]{4}/i.test(s))ids.push('unicode');
-  if(/&(#\d+|#x[\da-f]+|[a-z]+);/i.test(s))ids.push('html');
-  if(/^-?(\d{10}|\d{13})$/.test(s))ids.push('epoch');
-  if(/^([01]{8}\s*)+$/.test(s))ids.push('binary');
-  const compact=s.replace(/\s/g,'');
-  if(/^[a-f\d]+$/i.test(compact)&&compact.length%2===0)ids.push('hex');
-  if(/^[a-z2-7]+=*$/i.test(compact)&&compact.length%8===0)ids.push('base32');
-  if(/^[a-z\d+/]+={0,2}$/i.test(compact)&&compact.length>=4&&compact.length%4!==1)ids.push('base64');
-  if(/^[\w-]+={0,2}$/i.test(compact)&&/[-_]/.test(compact))ids.push('base64url');
-  if(/^[.\/\s-]+$/.test(s))ids.push('morse');
-  if(s.includes(',')&&s.includes('\n'))ids.push('csv');
-  return ids;
-}
-function picker(kind='all'){
-  const titles={all:'Choose tool',detect:'Possible formats',next:'Use output as input'};
-  const list=kind==='detect'?detect():tools.map(t=>t.id).sort((a,b)=>Number(favorites.has(b))-Number(favorites.has(a)));
-  const empty=kind==='detect'?'No format recognized. Try another sample or choose a tool manually.':'No matching tools.';
-  openDialog(titles[kind],(kind==='detect'?'<p>Suggestions are based on text patterns. Choose a format to try it.</p>':
-    `<label class="searchBox">${icon('search')}<input type="search" id="query" aria-label="Search tools" placeholder="Search by name or function…" autocomplete="off"></label>`)+'<div id="results"></div>'+(kind==='all'?`<button id="star" class="secondary">${icon('star')}${favorites.has(active.id)?'Unpin':'Pin'} ${current().name}</button>`:''));
-  if($('star'))click('star',()=>{
-    const id=active.id;
-    if(favorites.has(id))favorites.delete(id);else favorites.add(id);
-    save();picker();
-  });
-  let cursor=0;
-  function draw(){
-    const q=$('query')?.value.toLowerCase().trim()||'';
-    const filtered=list.map(id=>catalog[id]).filter(t=>[t.id,t.name,t.category,t.description].join(' ').toLowerCase().includes(q));
-    $('results').innerHTML=filtered.map((t,i)=>`<button data-pick="${t.id}" class="${i===0?'selected':''}">${icon(t.icon)}<span>${t.name}</span>${favorites.has(t.id)?icon('star'):''}<small>${t.category}</small>${icon('right')}</button>`).join('')||'<p>'+empty+'</p>';
-    $('results').scrollTop=0;cursor=0;
-  }
-  draw();
-  if($('query')){
-    $('query').oninput=draw;
-    $('query').onkeydown=e=>{
-      const nodes=[...$('results').children];
-      if(!nodes[0]?.dataset.pick)return;
-      if(e.key==='Enter')nodes[cursor].click();
-      if(!['ArrowDown','ArrowUp'].includes(e.key))return;
-      e.preventDefault();
-      nodes[cursor].classList.remove('selected');
-      cursor=(cursor+(e.key==='ArrowDown'?1:-1)+nodes.length)%nodes.length;
-      nodes[cursor].classList.add('selected');
-      nodes[cursor].scrollIntoView({block:'nearest'});
-    };
-  }
-  $('results').onclick=e=>{
-    const id=e.target.closest('button')?.dataset.pick;
-    if(!id)return;
-    if(kind==='next')switchTool(id,{value:active.result,run:true});
-    else if(kind==='detect'){
-      const options=defaults(catalog[id]);
-      if(id==='epoch'&&active.value.trim().length===13)options.unit='Milliseconds';
-      switchTool(id,{value:active.value,mode:catalog[id].category==='Encoding'?1:0,options,run:true});
-    }else if(active.id===id)closeDialog();else switchTool(id);
-  };
-}
-function historyDialog(){
-  openDialog('History',`<p>${keepHistory?'Recent text conversions stay in this tab. Samples, files and inputs over 64K characters are excluded.':'History is off. Enable it in Settings.'}</p>
-    <div class="rows">${history.map((h,i)=>`<button data-history="${i}">${icon(catalog[h.id].icon)}<span>${catalog[h.id].name} · ${catalog[h.id].modes[h.mode]}<small>${esc(h.value.slice(0,54))}</small></span><small>${h.time.toLocaleTimeString()}</small></button>`).join('')||'<p>No conversions saved.</p>'}</div>
-    ${history.length?'<button id="wipe" class="secondary">Clear history</button>':''}`);
-  if($('wipe'))click('wipe',()=>{history=[];historyDialog()});
-  $('modal').querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>{
-    const h=history[+b.dataset.history];switchTool(h.id,{...h,options:{...h.options},run:true});
-  });
-}
-function manage(){
-  openDialog('Workspaces',`<div class="rows">${spaces.map((w,i)=>`<div class="wrow">
-    <button data-index="${i}">${icon(catalog[w.id].icon)}<span>${esc(w.name)}<small>${catalog[w.id].name}</small></span>${w===active?icon('check'):''}</button>
-    <button data-rename="${i}" aria-label="Rename workspace">${icon('pen')}</button>
-    <button data-remove="${i}" aria-label="Close workspace">${icon('close')}</button></div>`).join('')}</div>
-    <button class="secondary" id="create">${icon('plus')}New workspace</button>`);
-  click('create',()=>{closeDialog();newSpace()});
-  $('modal').querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>{closeDialog();showSpace(spaces[+b.dataset.index])});
-  $('modal').querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>{
-    const w=spaces[+b.dataset.rename];
-    openDialog('Rename workspace','<input id="rename" type="text" maxlength="32" aria-label="Workspace name"><button id="commit" class="solid">Save name</button>');
-    $('rename').value=w.name;$('rename').select();
-    click('commit',()=>{const name=$('rename').value.trim();if(name){w.name=name;$('spaceName').textContent=active.name;manage()}});
-    $('rename').onkeydown=e=>{if(e.key==='Enter')$('commit').click()};
-  });
-  $('modal').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.remove,w=spaces[i];
-    const remove=()=>{
-      spaces.splice(i,1);
-      if(!spaces.length)newSpace();
-      else if(w===active)showSpace(spaces[Math.max(0,i-1)]);
-      manage();
-    };
-    if(!w.value||w.sample)return remove();
-    openDialog('Close '+w.name+'?','<p>Unsaved content in this workspace will be lost.</p><button id="discard" class="secondary">Close workspace</button>');
-    click('discard',remove);
-  });
-}
-function settings(){
-  openDialog('Settings',`<div class="preferences">
-    <label>Editor font size<select id="fontSize">${[13,14,15,16,18].map(n=>`<option value="${n}" ${n===+(prefs.font||16)?'selected':''}>${n} px</option>`).join('')}</select></label>
-    <label>Light theme<input type="checkbox" id="isLight" ${light?'checked':''}></label>
-    <label>Run automatically<input type="checkbox" id="instant" ${auto?'checked':''}></label>
-    <label>Keep history in this tab<input type="checkbox" id="remember" ${keepHistory?'checked':''}></label>
-    <div><button id="shortcuts">${icon('keyboard')}Keyboard shortcuts</button><button id="about">About DecoderX</button></div>
-    <p>Turning off history clears previous entries. Only favorites and preferences persist after a reload.</p></div>`);
-  click('shortcuts',shortcuts);click('about',about);
-  $('fontSize').onchange=e=>{prefs.font=e.target.value;applyPrefs();save()};
-  $('isLight').onchange=()=>$('theme').click();
-  $('instant').onchange=()=>$('auto').click();
-  $('remember').onchange=e=>{keepHistory=e.target.checked;if(!keepHistory)history=[];save()};
-}
-function shortcuts(){
-  const modifier=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl';
-  openDialog('Keyboard shortcuts','<div class="preferences">'+[
-    ['Find a tool',modifier+' K'],['Run conversion',modifier+' Enter'],['New workspace',modifier+' Shift Enter'],['Close dialog or expanded editor','Esc']
-  ].map(([a,b])=>'<div>'+a+'<kbd>'+b+'</kbd></div>').join('')+'</div>');
-}
-function about(){
-  openDialog('About DecoderX Pro',`<p>Version 2.0 · By Mr Shiva</p><p>${tools.length} tools for working with text, structured data and checksums. Conversions run in this browser. Text and imported files are not sent to a server.</p>
-    <p>Workspaces and history are kept in memory. Reloading clears both. Favorites and preferences are saved in this browser.</p>
-    <p>Import up to 1 MB of UTF-8 text, or use a checksum tool to hash raw file bytes. Output is limited to 4 MB.</p>
-    <p><a href="Inter-license.txt">Inter license</a> · <a href="DMMono-license.txt">DM Mono license</a></p>`);
-}
-async function loadFile(file){
-  if(!file)return;
-  if(file.size>maxBytes)return notify('Choose a file up to 1 MB.');
-  const w=active,id=w.id;
-  try{
-    const buffer=await file.arrayBuffer();
-    if(active!==w||id!==w.id)return;
-    if(id.startsWith('sha'))replace(file.name,{raw:buffer,fileName:file.name});
-    else{
-      const value=new TextDecoder('utf-8',{fatal:true}).decode(buffer);
-      if(value.includes('\0'))throw Error('Binary');
-      replace(clean(value),{fileName:file.name});
-    }
-  }catch{notify('Choose a UTF-8 text file. Checksum tools also support binary files.')}
-}
-function expand(prefix){
-  if(expanded){
-    $(expanded+'Panel').classList.remove('expanded');
-    $(expanded+'Max').innerHTML=icon('expand');
-    $(expanded+'Max').title='Expand '+(expanded==='in'?'input':'output');
-    $(expanded+'Max').setAttribute('aria-label',$(expanded+'Max').title);
-    expanded=null;
-    dialog.close();
-    document.body.classList.remove('maximized');
-  }else{
-    expanded=prefix;
-    document.body.classList.add('maximized');
-    $(prefix+'Panel').classList.add('expanded');
-    $(prefix+'Max').innerHTML=icon('collapse');
-    $(prefix+'Max').setAttribute('aria-label','Exit expanded view');
-    $(prefix+'Max').title='Exit expanded view';
-    (prefix==='in'?input:output).focus();
-  }
-  refreshEditors();
-}
-for(const i of document.querySelectorAll('[data-i]'))i.outerHTML=icon(i.dataset.i);
-click('workspaces',manage);
-click('settings',settings);click('history',historyDialog);
-click('privacy',about);
-click('theme',()=>{light=!light;applyPrefs();save()});
-click('auto',()=>{auto=!auto;applyPrefs();save();if(auto)queue(true)});
-click('search',()=>picker());
-click('next',()=>picker('next'));click('detect',()=>picker('detect'));
-click('modes',e=>{
-  const button=e.target.closest('button');
-  if(button)chooseMode(+button.dataset.mode);
-});
-click('options',()=>{active.config=!active.config;renderOptions()});
-$('config').oninput=e=>{
-  const el=e.target;
-  active.options[el.dataset.opt]=el.type==='checkbox'?el.checked:el.value;
-  if(active.sample&&active.mode===1)sample();else queue();
+const actions={
+ dismiss:()=>document.querySelector('.notice').remove(),
+ menu:()=>show('Menu',`<div class="menu">${allLink}<button data-do="compare">Compare</button><button data-do="finder">Purifier Finder</button><a href="#help">Support</a></div>`,'drawer'),
+ shopmenu:()=>drop($('drop').hidden),close:()=>dialog.close(),search,finder,compare,cart:showCart,saved:savedList,
+ view:id=>detail(models[id]),checkout,place:complete,
+ like:id=>{
+  if(saved.has(id))saved.delete(id);else saved.add(id);
+  sync();
+  if(dialog.open)savedList();else notify(saved.has(id)?'Saved to wishlist':'Removed from wishlist');
+ },
+ add:id=>{cart[id]=Math.min(10,cart[id]+1);sync();showCart()},
+ plus:id=>{cart[id]=Math.min(10,cart[id]+1);sync();showCart()},
+ minus:id=>{cart[id]=Math.max(1,cart[id]-1);sync();showCart()},
+ remove:id=>{cart[id]=0;sync();showCart()}
 };
-click('run',()=>queue(true));click('swap',swap);
-click('sample',()=>sample());
-click('clear',()=>{replace('');input.focus()});
-click('paste',async()=>{
-  try{
-    const w=active,s=await navigator.clipboard.readText();
-    if(!s)return notify('Your clipboard has no text.');
-    if(bytes(s)>maxBytes)return notify('Paste up to 1 MB of text.');
-    if(active===w)replace(s);
-  }catch{input.focus();input.select();notify('Press Ctrl+V or ⌘V in the input editor.')}
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.shopmenu'))drop();
+ if(e.target.closest('a[href^="#"]'))dialog.close();
+ const b=e.target.closest('button[data-do]');
+ if(b)actions[b.dataset.do](Number(b.dataset.id));
 });
-click('copy',async()=>{
-  try{await navigator.clipboard.writeText(active.result);notify('Output copied')}
-  catch{output.focus();output.select();notify('Press Ctrl+C or ⌘C to copy the selected output.')}
+dialog.addEventListener('click',e=>{
+ if(e.target!==dialog)return;
+ const r=dialog.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
 });
-click('upload',()=>$('file').click());
-$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
-click('download',()=>{
-  const url=URL.createObjectURL(new Blob([active.result],{type:'text/plain;charset=utf-8'}));
-  const link=document.createElement('a');link.href=url;
-  const ext=active.id==='json'||active.id==='csv'&&!active.mode?'json':'txt';
-  link.download='decoderx-'+active.id+'.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
-});
-for(const [i,prefix] of ['in','out'].entries()){
-  click(prefix+'Wrap',()=>{active.wrap[i]=!active.wrap[i];refreshEditors()});
-  click(prefix+'Max',()=>expand(prefix));
-}
-const drop=$('inPanel');
-drop.ondragover=e=>{e.preventDefault();drop.classList.add('dropping')};
-drop.ondragleave=()=>drop.classList.remove('dropping');
-drop.ondrop=e=>{
-  e.preventDefault();drop.classList.remove('dropping');
-  if(e.dataTransfer.files.length)loadFile(e.dataTransfer.files[0]);
-  else if(e.dataTransfer.getData('text/plain'))replace(e.dataTransfer.getData('text/plain'));
-};
-input.oninput=()=>{active.sample=false;active.fileName='';active.value=input.value;queue()};
-input.onfocus=()=>{if(active.sample)input.select()};
-input.onpointerup=()=>{if(active.sample&&input.selectionStart===input.selectionEnd)input.select()};
-for(const area of [input,output])area.onscroll=()=>syncScroll(area);
-click('close',closeDialog);
-dialog.addEventListener('cancel',()=>{$('modal').replaceChildren()});
-dialog.onclick=e=>{
-  if(e.target===dialog){
-    const r=dialog.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog();
-  }
-};
-document.addEventListener('keydown',e=>{
-  if(dialog.open)return;
-  if(e.key==='Escape'){if(expanded)expand(expanded);return}
-  if(e.ctrlKey||e.metaKey){
-    if(e.key.toLowerCase()==='k'){e.preventDefault();if(expanded)expand(expanded);picker()}
-    if(e.key==='Enter'){e.preventDefault();if(e.shiftKey){if(expanded)expand(expanded);newSpace()}else queue(true)}
-  }
-});
-newSpace();
-document.fonts.ready.then(refreshEditors);
-const observer=new ResizeObserver(refreshEditors);
-observer.observe(input);observer.observe(output);
-
+document.addEventListener('keydown',e=>{if(e.key==='Escape')drop()});
+document.addEventListener('focusin',e=>{if(!e.target.closest('.shopmenu'))drop()});
+$('order').onchange=render;
+render();

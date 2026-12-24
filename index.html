@@ -1,81 +1,71 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
-  <meta name="theme-color" content="#0c1015">
-  <title>DecoderX Pro · Base64</title>
-  <link rel="icon" href="mark.svg">
-  <link rel="preload" href="400Regular.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="700Bold.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#072654">
+<title>AquaPure — Home Water Purifiers</title>
+<link rel="icon" href="drop.svg">
+<link rel="preload" as="image" href="hero.webp">
+<link rel="preload" href="700Bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
 </head>
-<body>
-  <header>
-    <div class="brand"><img src="mark.svg" width="34" height="34" alt=""><span>Decoder<span>X</span></span></div>
-    <div class="toolRow">
-      <button id="search" aria-haspopup="dialog" title="Choose tool (Ctrl K)"><i data-i="cube"></i>Base64<i data-i="down"></i></button>
-      <div id="modes" role="group" aria-label="Operation"></div>
-    </div>
-    <div class="bar">
-      <button id="auto" role="switch" aria-checked="true"><span class="switch"></span>Auto-run</button>
-      <button id="run" class="solid" hidden>Run</button>
-      <button id="options" title="Tool options" aria-label="Tool options"><i data-i="sliders"></i><span>Options</span></button>
-      <div class="vline"></div>
-      <button id="theme" aria-label="Toggle theme" title="Toggle theme"><i data-i="sun"></i></button>
-      <button id="settings" aria-label="Settings" title="Settings"><i data-i="settings"></i></button>
-    </div>
-  </header>
-  <main>
-    <noscript>Enable JavaScript to run DecoderX in your browser.</noscript>
-      <div id="config" hidden></div>
-      <div class="editors">
-        <section class="editor" id="inPanel">
-          <div class="editorHead">
-            <h2><i data-i="input"></i>Input</h2>
-            <button id="paste" title="Paste from clipboard"><i data-i="paste"></i>Paste</button>
-            <button id="upload" title="Open file" aria-label="Open file"><i data-i="upload"></i></button>
-            <input type="file" id="file" hidden>
-            <button id="clear" title="Clear input" aria-label="Clear input"><i data-i="trash"></i></button>
-            <div class="vline"></div>
-            <button id="inMax" aria-label="Expand input" title="Expand input"><i data-i="expand"></i></button>
-          </div>
-          <div class="codeArea">
-            <div class="gutter" aria-hidden="true"></div>
-            <pre class="mirror" id="syntax" aria-hidden="true"></pre>
-            <textarea id="input" aria-label="Input" autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Type, paste or drop a file…"></textarea>
-          </div>
-          <div class="editorFoot"><span id="inCount"></span><span class="push"></span><button id="sample"><i data-i="file"></i>Load sample</button><button id="detect" hidden><i data-i="spark"></i>Detect format</button><button id="inWrap" aria-label="Wrap input" title="Wrap input"><i data-i="wrap"></i></button></div>
-        </section>
-        <button id="swap" title="Swap input and output" aria-label="Swap input and output"><i data-i="swap"></i></button>
-        <section class="editor" id="outPanel">
-          <div class="editorHead">
-            <h2><i data-i="output"></i>Output</h2>
-            <button id="copy" title="Copy output"><i data-i="copy"></i>Copy</button>
-            <button id="download" title="Download output" aria-label="Download output"><i data-i="download"></i></button>
-            <div class="vline"></div>
-            <button id="outMax" aria-label="Expand output" title="Expand output"><i data-i="expand"></i></button>
-          </div>
-          <div class="codeArea">
-            <div class="gutter" aria-hidden="true"></div>
-            <textarea id="output" aria-label="Output" readonly spellcheck="false" placeholder="Result appears here…"></textarea>
-          </div>
-          <div class="editorFoot"><span id="outCount"></span><span class="push"></span><span role="status" id="status"></span><button id="next" hidden>Use output<i data-i="arrow"></i></button><button id="outWrap" aria-label="Wrap output" title="Wrap output"><i data-i="wrap"></i></button></div>
-        </section>
-      </div>
-    <footer>
-      <button id="privacy"><i data-i="shield"></i>Processed locally</button>
-      <div class="push"></div>
-      <button id="history" title="History" aria-label="History"><i data-i="history"></i>History</button>
-      <button id="workspaces" aria-label="Workspaces"><i data-i="layers"></i><span id="spaceName">Workspace 1</span><i data-i="down"></i></button>
-    </footer>
-  </main>
-  <dialog id="dialog" aria-labelledby="dialogTitle">
-    <div class="dialogHead"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close dialog"><i data-i="close"></i></button></div>
-    <div id="modal"></div>
-  </dialog>
-  <div role="status" id="toast"></div>
-</body>
-</html>
+<body id="top">
+<div class="notice"><i data-icon="truck"></i>Free delivery &amp; installation on all water purifiers<button data-do="dismiss" aria-label="Dismiss announcement"><i data-icon="x"></i></button></div>
+<header><div class="wrap bar">
+<button class="icon mobile" data-do="menu" aria-label="Open menu"><i data-icon="menu"></i></button>
+<a class="brand" href="#top"><img width="32" height="40" alt="" src="drop.svg">AquaPure</a>
+<nav aria-label="Main">
+<div class="shopmenu"><button data-do="shopmenu" aria-expanded="false" aria-controls="drop">Water Purifiers <i data-icon="down"></i></button><div id="drop" hidden></div></div>
+<button data-do="compare">Compare</button>
+<button data-do="finder">Purifier Finder</button>
+<a href="#help">Support</a>
+</nav>
+<div class="actions">
+<button class="icon" aria-label="Search purifiers" data-do="search"><i data-icon="search"></i></button>
+<button class="icon" aria-label="Wishlist" data-do="saved"><i data-icon="heart"></i><b id="wish" hidden></b></button>
+<button class="icon" aria-label="Shopping cart" data-do="cart"><i data-icon="bag"></i><b id="count">0</b></button>
+</div></div></header>
+<main>
+<section class="hero">
+<div class="wrap">
+<div class="copy">
+<div class="eyebrow">AquaPure Pro Copper</div>
+<h1>Pure water.<br><span>Better living.</span></h1>
+<p>8-stage RO + UV purification with active copper and 7 litres of storage for your home.</p>
+<div class="buttons"><a class="primary" href="#shop">Shop purifiers <i data-icon="arrow"></i></a><button class="secondary" data-do="finder"><i data-icon="drop"></i>Find my purifier</button></div>
+</div>
+<button class="spot" data-do="view" data-id="0" aria-label="View AquaPure Pro Copper"><span><i data-icon="plus"></i></span></button>
+</div>
+</section>
+<section class="benefits" aria-label="Shopping benefits"><div class="wrap">
+<div><i data-icon="truck"></i><div><strong>Free delivery</strong><small>On every purifier</small></div></div>
+<div><i data-icon="tool"></i><div><strong>Free installation</strong><small>Professional setup</small></div></div>
+<div><i data-icon="shield"></i><div><strong>2-year warranty</strong><small>On all models</small></div></div>
+<div><i data-icon="help"></i><div><strong>Product support</strong><a href="#help">Visit help centre <i data-icon="arrow"></i></a></div></div>
+</div></section>
+<section id="shop" class="wrap section">
+<div class="sectionbar">
+<h2>Our water purifiers</h2>
+<label class="sort"><i data-icon="sort"></i><select id="order" aria-label="Sort purifiers"><option value="default">Featured</option><option value="asc">Price low to high</option><option value="desc">Price high to low</option><option value="size">Largest capacity</option></select><i data-icon="down"></i></label>
+</div>
+<noscript>Enable JavaScript to view the shop and try the demo checkout.</noscript>
+<div id="products"></div>
+<div class="compareline">Choosing between models? <button class="link" data-do="compare">Compare purifiers <i data-icon="arrow"></i></button></div>
+</section>
+<section id="help"><div class="wrap section">
+<div><div class="eyebrow">AquaPure support</div><h2>How can we help?</h2>
+<button class="link" data-do="finder">Find the right purifier <i data-icon="arrow"></i></button></div>
+<div class="faq">
+<details><summary>Which storage capacity should I choose?</summary><p>Think about how much water you need between refills. The Minimalist stores 6 L, Pro Copper stores 7 L and Elite Alkaline stores 8 L. Use the finder to narrow down models by capacity and price.</p></details>
+<details><summary>Is delivery and installation included?</summary><p>The displayed prices include delivery and standard setup. Extra plumbing and electrical work are outside standard installation. This preview does not schedule deliveries.</p></details>
+<details><summary>What is the warranty period?</summary><p>All three models show a two-year warranty in this sample catalogue. Coverage and service terms need confirmation before purchase.</p></details>
+<details><summary>Can I place a real order?</summary><p>This is a demo shop. Try the cart and checkout with the sample delivery details. No money is collected and no orders are sent. Your cart and wishlist stay in this browser.</p></details>
+</div></div></section>
+</main>
+<footer class="wrap"><a class="brand" href="#top"><img width="26" height="32" src="drop.svg" alt="">AquaPure</a><span>Demo store · Illustrative products and prices</span><a href="#top">Back to top ↑</a></footer>
+<dialog aria-labelledby="title"><div class="heading"><h2 id="title"></h2><button data-do="close" class="icon" aria-label="Close"><i data-icon="x"></i></button></div><div id="content"></div></dialog>
+<div id="toast" role="status"></div>
+</body></html>
